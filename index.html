@@ -2,8 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://servicebus2.caixa.gov.br https://loteriascaixa-api.herokuapp.com; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Mega Virada" />
   <meta name="theme-color" content="#065f46" />
@@ -11,1141 +14,122 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.json" />
-  <style>
-    :root {
-      --bg: #f2f5f3;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --green-dark: #065f46;
-      --green: #059669;
-      --green-soft: #ecfdf5;
-      --green-border: #a7f3d0;
-      --gold: #d97706;
-      --gold-soft: #fffbeb;
-      --gold-border: #fde68a;
-      --blue: #2563eb;
-      --blue-soft: #eff6ff;
-      --purple: #7c3aed;
-      --purple-soft: #f5f3ff;
-      --teal: #0d9488;
-      --teal-soft: #f0fdfa;
-      --red: #dc2626;
-      --red-soft: #fef2f2;
-      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-      --radius: 16px;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      overscroll-behavior-y: none;
-    }
-
-    body {
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-    }
-
-    .app-shell {
-      width: 100%;
-      max-width: 520px;
-      min-height: 100vh;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    /* Top Header */
-    .top-header {
-      background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
-      color: #fff;
-      padding: calc(14px + var(--safe-top)) 16px 14px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      box-shadow: 0 2px 12px rgba(6, 78, 59, 0.22);
-    }
-
-    .header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-badge {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-      color: #064e3b;
-      font-weight: 800;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-size: 17px;
-      font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -0.2px;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: #a7f3d0;
-      font-weight: 500;
-    }
-
-    .header-pill {
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    /* Demo Banner */
-    .demo-banner {
-      background: #fffbeb;
-      border-bottom: 1px solid #fde68a;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 12.5px;
-      color: #92400e;
-    }
-
-    .demo-banner strong {
-      color: #78350f;
-    }
-
-    .btn-demo-reset {
-      background: #d97706;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    /* Main Content */
-    .main {
-      flex: 1;
-      padding: 14px 14px calc(86px + var(--safe-bottom)) 14px;
-    }
-
-    .tab-view {
-      display: none;
-    }
-
-    .tab-view.active {
-      display: block;
-    }
-
-    /* Cards & Sections */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      box-shadow: var(--shadow);
-      margin-bottom: 12px;
-    }
-
-    .section-title {
-      font-size: 13px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      color: var(--muted);
-      margin: 0 0 10px 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    /* Draw Inputs */
-    .draw-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 7px;
-      margin-bottom: 10px;
-    }
-
-    .draw-input {
-      width: 100%;
-      height: 46px;
-      border-radius: 12px;
-      border: 2px solid var(--green-border);
-      background: var(--green-soft);
-      color: var(--green-dark);
-      font-size: 18px;
-      font-weight: 800;
-      text-align: center;
-      outline: none;
-      padding: 0;
-      -moz-appearance: textfield;
-    }
-
-    .draw-input:focus {
-      border-color: var(--green);
-      background: #fff;
-      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
-    }
-
-    .draw-input.invalid {
-      border-color: var(--red);
-      background: var(--red-soft);
-      color: var(--red);
-    }
-
-    .draw-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .link-btn {
-      background: none;
-      border: none;
-      color: var(--green-dark);
-      font-weight: 700;
-      font-size: 12.5px;
-      padding: 4px 6px;
-      cursor: pointer;
-    }
-
-    .link-btn.danger {
-      color: var(--red);
-    }
-
-    /* Winners By Group Panel */
-    .winner-banner {
-      border-radius: 12px;
-      padding: 11px 12px;
-      margin-bottom: 10px;
-      font-size: 13.5px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      line-height: 1.3;
-    }
-
-    .winner-banner.has-winner {
-      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-      border: 1px solid #f59e0b;
-      color: #78350f;
-    }
-
-    .winner-banner.no-winner {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .group-summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .group-box {
-      border: 2px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 8px;
-      background: #fff;
-      cursor: pointer;
-      transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      position: relative;
-    }
-
-    .group-box:active {
-      transform: scale(0.98);
-    }
-
-    .group-box.selected {
-      border-color: var(--green);
-      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
-    }
-
-    .group-box.awarded {
-      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 58%);
-      border-color: #f59e0b;
-    }
-
-    .group-box.awarded.selected {
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
-    }
-
-    .gb-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-    }
-
-    .gb-name {
-      font-size: 12.5px;
-      font-weight: 800;
-      color: var(--text);
-    }
-
-    .gb-count {
-      font-size: 10.5px;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .gb-badge-win {
-      display: inline-block;
-      background: #d97706;
-      color: #fff;
-      font-size: 9.5px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 999px;
-      letter-spacing: 0.2px;
-      align-self: flex-start;
-    }
-
-    .gb-badge-none {
-      display: inline-block;
-      background: #f1f5f9;
-      color: var(--muted);
-      font-size: 9.5px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 999px;
-      align-self: flex-start;
-    }
-
-    .gb-prizes {
-      font-size: 11px;
-      line-height: 1.35;
-      color: var(--text);
-      font-weight: 600;
-    }
-
-    .gb-best {
-      font-size: 10.5px;
-      color: var(--muted);
-      border-top: 1px dashed var(--border);
-      padding-top: 4px;
-      margin-top: auto;
-    }
-
-    /* Filter Pills */
-    .filter-bar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      background: #e2e8f0;
-      padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-    }
-
-    .filter-btn {
-      border: none;
-      background: transparent;
-      color: #475569;
-      font-size: 12.5px;
-      font-weight: 700;
-      padding: 8px 4px;
-      border-radius: 9px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .filter-btn.active {
-      background: #fff;
-      color: var(--green-dark);
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
-    }
-
-    /* Scoreboard */
-    .score-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .score-box {
-      border-radius: 14px;
-      padding: 12px 8px;
-      text-align: center;
-      border: 1px solid var(--border);
-      background: #fff;
-    }
-
-    .score-box.mega.lit {
-      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-      border-color: #f59e0b;
-    }
-
-    .score-box.quina.lit {
-      background: var(--green-soft);
-      border-color: var(--green-border);
-    }
-
-    .score-box.quadra.lit {
-      background: var(--blue-soft);
-      border-color: #bfdbfe;
-    }
-
-    .score-num {
-      font-size: 28px;
-      font-weight: 900;
-      line-height: 1;
-      margin-bottom: 4px;
-    }
-
-    .score-box.mega .score-num { color: #b45309; }
-    .score-box.quina .score-num { color: var(--green-dark); }
-    .score-box.quadra .score-num { color: var(--blue); }
-
-    .score-label {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-
-    /* Ticket Card */
-    .ticket-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 10px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
-    }
-
-    .ticket-card.winner-mega {
-      border: 2px solid #f59e0b;
-      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 45%);
-    }
-
-    .ticket-card.winner-quina {
-      border: 2px solid #10b981;
-      background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 45%);
-    }
-
-    .ticket-card.winner-quadra {
-      border: 2px solid #3b82f6;
-      background: linear-gradient(180deg, #eff6ff 0%, #ffffff 45%);
-    }
-
-    .ticket-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .ticket-title-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-    }
-
-    .ticket-name {
-      font-size: 14.5px;
-      font-weight: 800;
-      color: var(--text);
-      word-break: break-word;
-    }
-
-    .tags-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    .tag {
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
-
-    .tag-pessoal { background: var(--teal-soft); color: var(--teal); border: 1px solid #99f6e4; }
-    .tag-familia { background: var(--purple-soft); color: var(--purple); border: 1px solid #ddd6fe; }
-    .tag-trabalho { background: var(--blue-soft); color: var(--blue); border: 1px solid #bfdbfe; }
-    .tag-size { background: #f1f5f9; color: #334155; }
-    .tag-size.seven { background: #fef3c7; color: #92400e; }
-
-    .hits-pill {
-      text-align: center;
-      padding: 6px 10px;
-      border-radius: 12px;
-      background: #f1f5f9;
-      color: #475569;
-      min-width: 68px;
-      flex-shrink: 0;
-    }
-
-    .hits-pill.lit {
-      background: var(--green-dark);
-      color: #fff;
-    }
-
-    .hits-pill.gold {
-      background: #d97706;
-      color: #fff;
-    }
-
-    .hits-num {
-      font-size: 18px;
-      font-weight: 900;
-      line-height: 1;
-    }
-
-    .hits-txt {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    .balls-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .ball {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      font-weight: 800;
-      background: #f1f5f9;
-      color: #334155;
-      border: 1.5px solid #cbd5e1;
-    }
-
-    .ball.hit {
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      color: #fff;
-      border-color: #047857;
-      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);
-    }
-
-    .prize-line {
-      font-size: 12px;
-      font-weight: 800;
-      padding: 7px 10px;
-      border-radius: 10px;
-      background: #fef3c7;
-      color: #92400e;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    .prize-line.quina {
-      background: var(--green-soft);
-      color: var(--green-dark);
-    }
-
-    .prize-line.quadra {
-      background: var(--blue-soft);
-      color: #1d4ed8;
-    }
-
-    /* Buttons */
-    .btn {
-      width: 100%;
-      border: none;
-      border-radius: 12px;
-      padding: 13px 16px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: opacity 0.15s, transform 0.1s;
-    }
-
-    .btn:active { transform: scale(0.99); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #059669 0%, #047857 100%);
-      color: #fff;
-      box-shadow: 0 3px 10px rgba(4, 120, 87, 0.25);
-    }
-
-    .btn-whatsapp {
-      background: #16a34a;
-      color: #fff;
-      margin-bottom: 12px;
-    }
-
-    .btn-secondary {
-      background: #f1f5f9;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    .btn-danger {
-      background: var(--red-soft);
-      color: var(--red);
-      border: 1px solid #fecaca;
-    }
-
-    .btn-sm {
-      padding: 7px 10px;
-      font-size: 12.5px;
-      border-radius: 9px;
-      width: auto;
-    }
-
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    /* Group Lock Selector (Scan/Add) */
-    .group-lock-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .group-lock-btn {
-      border: 2px solid var(--border);
-      background: #fff;
-      border-radius: 12px;
-      padding: 10px 6px;
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--muted);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .group-lock-btn.active[data-group="pessoal"] {
-      border-color: var(--teal);
-      background: var(--teal-soft);
-      color: var(--teal);
-    }
-
-    .group-lock-btn.active[data-group="familia"] {
-      border-color: var(--purple);
-      background: var(--purple-soft);
-      color: var(--purple);
-    }
-
-    .group-lock-btn.active[data-group="trabalho"] {
-      border-color: var(--blue);
-      background: var(--blue-soft);
-      color: var(--blue);
-    }
-
-    /* Mode Toggle (Foto vs Manual) */
-    .sub-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: #e2e8f0;
-      padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-    }
-
-    .sub-tab-btn {
-      border: none;
-      background: transparent;
-      color: #475569;
-      font-weight: 800;
-      font-size: 13px;
-      padding: 9px;
-      border-radius: 9px;
-      cursor: pointer;
-    }
-
-    .sub-tab-btn.active {
-      background: #fff;
-      color: var(--green-dark);
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
-    }
-
-    /* Inputs */
-    .field-label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #334155;
-      margin-bottom: 6px;
-    }
-
-    .text-input {
-      width: 100%;
-      padding: 12px;
-      font-size: 16px;
-      border-radius: 11px;
-      border: 1.5px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      outline: none;
-      margin-bottom: 10px;
-    }
-
-    .text-input:focus {
-      border-color: var(--green);
-      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
-    }
-
-    /* Manual 01-60 Grid */
-    .num-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .num-cell {
-      height: 42px;
-      border-radius: 10px;
-      border: 1.5px solid var(--border);
-      background: #fff;
-      color: #334155;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .num-cell.selected {
-      background: var(--green);
-      color: #fff;
-      border-color: var(--green-dark);
-      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3);
-    }
-
-    /* Photo Review Box */
-    .preview-img-wrap {
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      margin-bottom: 12px;
-      text-align: center;
-    }
-
-    .preview-img-wrap img {
-      max-width: 100%;
-      max-height: 260px;
-      object-fit: contain;
-      display: block;
-      margin: 0 auto;
-    }
-
-    .review-game-box {
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      margin-bottom: 10px;
-      background: #f8fafc;
-    }
-
-    .review-game-box.valid {
-      border-color: var(--green-border);
-      background: #f0fdf4;
-    }
-
-    .review-game-box.invalid {
-      border-color: #fca5a5;
-      background: var(--red-soft);
-    }
-
-    .review-status {
-      font-size: 11.5px;
-      font-weight: 800;
-      margin-top: 4px;
-    }
-
-    .review-status.ok { color: var(--green-dark); }
-    .review-status.err { color: var(--red); }
-
-    /* Ticket Action Row (Tab 3) */
-    .ticket-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid #f1f5f9;
-    }
-
-    .action-chip {
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      color: #334155;
-      border-radius: 8px;
-      padding: 6px 9px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .action-chip.danger {
-      color: var(--red);
-      border-color: #fecaca;
-      background: var(--red-soft);
-    }
-
-    /* Reference Table */
-    .ref-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-    }
-
-    .ref-table th, .ref-table td {
-      padding: 8px 6px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-
-    .ref-table th {
-      color: var(--muted);
-      font-weight: 800;
-      font-size: 11px;
-      text-transform: uppercase;
-    }
-
-    /* Bottom Navigation */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100%;
-      max-width: 520px;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 6px 6px calc(8px + var(--safe-bottom)) 6px;
-      z-index: 50;
-    }
-
-    .nav-item {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      padding: 6px 2px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .nav-item .nav-icon {
-      font-size: 20px;
-      line-height: 1;
-    }
-
-    .nav-item.active {
-      color: var(--green-dark);
-      background: var(--green-soft);
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-box {
-      background: #fff;
-      border-radius: 18px;
-      width: 100%;
-      max-width: 440px;
-      max-height: 88vh;
-      overflow-y: auto;
-      padding: 16px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-    }
-
-    .modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .modal-title {
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .modal-close {
-      border: none;
-      background: #f1f5f9;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      font-size: 18px;
-      cursor: pointer;
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      top: calc(74px + var(--safe-top));
-      left: 50%;
-      transform: translateX(-50%) translateY(-16px);
-      background: #0f172a;
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.22s;
-      z-index: 120;
-      max-width: 90%;
-      text-align: center;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 28px 16px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .spinner {
-      width: 24px;
-      height: 24px;
-      border: 3px solid #d1fae5;
-      border-top-color: var(--green);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin: 0 auto 8px auto;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .muted-note {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-
-    .hidden { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="partida.js"></script>
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Header -->
+  <div class="app-shell" id="appShell">
     <header class="top-header">
       <div class="header-row">
         <div class="brand">
-          <div class="brand-badge">MV</div>
+          <div class="brand-badge" aria-hidden="true">MV</div>
           <div>
-            <div class="brand-title">Mega Virada</div>
+            <h1 class="brand-title">Mega Virada</h1>
             <div class="brand-sub">Conferidor 6 a 20 Dezenas</div>
           </div>
         </div>
         <div class="header-pill" id="headerCountPill">0 jogos</div>
       </div>
+      <button class="contest-btn" id="contestBtn" type="button" aria-haspopup="dialog">
+        <span id="contestLabel"></span><span aria-hidden="true">Trocar ▾</span>
+      </button>
     </header>
 
-    <!-- Demo Banner -->
-    <div class="demo-banner hidden" id="demoBanner">
-      <div id="demoBannerText"><strong>Modo demonstração:</strong> jogos de exemplo para testar.</div>
-      <button class="btn-demo-reset" id="btnResetDemo" type="button">Zerar e começar</button>
+    <section aria-label="Avisos">
+    <div role="status" class="notice update hidden" id="updateBanner">
+      <div class="grow"><strong id="updateText"></strong> Seus jogos são mantidos.</div>
+      <button class="btn-notice" id="btnUpdateNow" type="button">Atualizar</button>
+      <button class="link-btn" id="btnUpdateLater" type="button">Depois</button>
     </div>
+    <div class="notice hidden" id="demoBanner">
+      <div class="grow"><strong>Modo demonstração:</strong> <span id="demoText"></span></div>
+      <button class="btn-notice" id="btnResetDemo" type="button">Zerar e começar</button>
+    </div>
+    <div class="notice hidden" id="backupBanner">
+      <div class="grow" id="backupText"></div>
+      <button class="btn-notice" id="btnBackupNow" type="button">Fazer backup</button>
+      <button class="link-btn" id="btnBackupLater" type="button">Depois</button>
+    </div>
+    </section>
 
-    <!-- Main Container -->
-    <main class="main">
-      <!-- TAB 1: CONFERIR -->
-      <section class="tab-view active" id="tab-conferir">
+    <main class="main" id="main" tabindex="-1">
+      <!-- CONFERIR -->
+      <section class="tab-view active" id="tab-conferir" aria-label="Conferir">
         <div class="card">
           <div class="section-title">
-            <span>Dezenas Sorteadas</span>
+            <h2>Dezenas Sorteadas</h2>
             <span id="drawnCountLabel">0 / 6</span>
           </div>
-          <div class="draw-grid" id="drawInputsGrid"></div>
+          <div class="draw-grid" id="drawInputsGrid" role="group" aria-label="Dezenas sorteadas"></div>
           <div class="draw-actions">
-            <span id="drawStatusHint">Digite as 6 dezenas sorteadas (01 a 60)</span>
+            <span id="drawStatusHint" role="status"></span>
             <button class="link-btn danger" id="btnClearDraw" type="button">Limpar</button>
           </div>
+          <div class="muted-note hidden" id="drawSource"></div>
+          <button class="btn btn-secondary" id="btnFetchResult" type="button">🔎 Buscar resultado</button>
+          <details class="more">
+            <summary>Valor de cada prêmio (para o rateio)</summary>
+            <div class="prize-grid">
+              <label>Sena (R$)<input class="text-input" id="prize6" inputmode="decimal" placeholder="0,00" autocomplete="off" /></label>
+              <label>Quina (R$)<input class="text-input" id="prize5" inputmode="decimal" placeholder="0,00" autocomplete="off" /></label>
+              <label>Quadra (R$)<input class="text-input" id="prize4" inputmode="decimal" placeholder="0,00" autocomplete="off" /></label>
+            </div>
+            <div class="muted-note">Valor pago a cada aposta ganhadora, como divulgado pela Caixa. A busca do resultado preenche sozinha quando houver.</div>
+          </details>
         </div>
 
-        <!-- Resultado por Grupo (Quem Ganhou?) -->
         <div class="card">
           <div class="section-title">
-            <span>Resultado por Grupo (Quem Ganhou?)</span>
-            <span style="font-size:11px;font-weight:600;text-transform:none;">Toque para filtrar</span>
+            <h2>Resultado por Grupo</h2>
+            <span class="hint">Toque para filtrar</span>
           </div>
-          <div class="winner-banner no-winner" id="winnerBanner">
-            Digite as dezenas sorteadas acima para ver qual grupo ganhou.
-          </div>
+          <div class="winner-banner no-winner" id="winnerBanner" role="status"></div>
           <div class="group-summary-grid" id="groupSummaryGrid"></div>
         </div>
 
-        <!-- Filtro de Grupo -->
-        <div class="filter-bar" id="conferirFilterBar">
-          <button class="filter-btn active" data-filter="todos" type="button">Todos</button>
-          <button class="filter-btn" data-filter="pessoal" type="button">Pessoal</button>
-          <button class="filter-btn" data-filter="familia" type="button">Família</button>
-          <button class="filter-btn" data-filter="trabalho" type="button">Trabalho</button>
-        </div>
+        <div class="filter-bar" id="conferirFilterBar" role="group" aria-label="Filtrar por grupo"></div>
 
-        <!-- Placar Consolidado do Filtro -->
         <div class="score-grid">
-          <div class="score-box mega" id="scoreMegaBox">
-            <div class="score-num" id="scoreMega">0</div>
-            <div class="score-label">Megas</div>
-          </div>
-          <div class="score-box quina" id="scoreQuinaBox">
-            <div class="score-num" id="scoreQuina">0</div>
-            <div class="score-label">Quinas</div>
-          </div>
-          <div class="score-box quadra" id="scoreQuadraBox">
-            <div class="score-num" id="scoreQuadra">0</div>
-            <div class="score-label">Quadras</div>
-          </div>
+          <div class="score-box mega" id="scoreMegaBox"><div class="score-num" id="scoreMega">0</div><div class="score-label">Megas</div></div>
+          <div class="score-box quina" id="scoreQuinaBox"><div class="score-num" id="scoreQuina">0</div><div class="score-label">Quinas</div></div>
+          <div class="score-box quadra" id="scoreQuadraBox"><div class="score-num" id="scoreQuadra">0</div><div class="score-label">Quadras</div></div>
         </div>
 
         <button class="btn btn-whatsapp" id="btnCopyWhatsapp" type="button">
-          📋 Copiar Resumo para WhatsApp (<span id="wppFilterLabel">Todos</span>)
+          <span>📋 Copiar Resumo para WhatsApp (<span id="wppFilterLabel">Todos</span>)</span>
         </button>
 
         <div class="section-title">
-          <span>Ranking por Maior Nº de Acertos</span>
+          <h2>Ranking por Acertos</h2>
           <span id="rankingCountLabel">0 cartões</span>
         </div>
         <div id="rankingList"></div>
       </section>
 
-      <!-- TAB 2: ESCANEAR / CADASTRAR -->
-      <section class="tab-view" id="tab-cadastrar">
+      <!-- CADASTRAR -->
+      <section class="tab-view" id="tab-cadastrar" aria-label="Cadastrar">
         <div class="card">
           <div class="section-title">
-            <span>1. Trava de Grupo (Lote)</span>
-            <span style="font-size:11px;text-transform:none;font-weight:600;">Fixo até você trocar</span>
+            <h2>1. Grupo dos jogos</h2>
+            <span class="hint">Fixo até você trocar</span>
           </div>
-          <div class="group-lock-grid" id="groupLockGrid">
-            <button class="group-lock-btn active" data-group="pessoal" type="button">
-              <span>👤</span><span>Pessoal</span>
-            </button>
-            <button class="group-lock-btn" data-group="familia" type="button">
-              <span>👨‍👩‍👧‍👦</span><span>Família</span>
-            </button>
-            <button class="group-lock-btn" data-group="trabalho" type="button">
-              <span>💼</span><span>Trabalho</span>
-            </button>
-          </div>
+          <div class="group-lock-grid" id="groupLockGrid" role="group" aria-label="Grupo dos jogos"></div>
 
-          <div class="sub-tabs">
-            <button class="sub-tab-btn active" id="modePhotoBtn" type="button">📷 Ler por Foto (IA)</button>
+          <div class="sub-tabs" role="group" aria-label="Forma de cadastro">
+            <button class="sub-tab-btn" id="modePhotoBtn" type="button">📷 Ler por Foto (IA)</button>
             <button class="sub-tab-btn" id="modeManualBtn" type="button">⌨️ Digitar Manual</button>
           </div>
 
-          <!-- MODO FOTO -->
           <div id="photoModeArea">
-            <div id="apiWarningBox" class="winner-banner no-winner hidden" style="margin-bottom:10px;background:#fef2f2;border-color:#fecaca;color:#991b1b;flex-direction:column;align-items:flex-start;">
-              <div>Chave da API do Gemini não configurada.</div>
-              <div style="font-size:12px;font-weight:500;">Você pode configurar na aba <strong>Ajustes</strong> para leitura automática ou fotografar e digitar as dezenas na revisão abaixo.</div>
-              <button class="btn btn-sm btn-danger" id="btnGoAjustes" type="button" style="margin-top:4px;">Configurar Chave API</button>
+            <div id="apiWarningBox" class="api-warning hidden">
+              <strong>Falta a chave da IA para ler fotos.</strong>
+              <span>Ela é gratuita e leva poucos minutos. Sem ela, você pode fotografar e digitar as dezenas na revisão.</span>
+              <button class="btn btn-sm btn-danger" id="btnGoAjustes" type="button">Ver como criar a chave</button>
             </div>
-
-            <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" />
-            <input type="file" id="galleryInput" accept="image/*" class="hidden" />
-
-            <div class="btn-row" style="margin-bottom:10px;">
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" aria-hidden="true" tabindex="-1" />
+            <input type="file" id="galleryInput" accept="image/*" class="hidden" aria-hidden="true" tabindex="-1" />
+            <div class="btn-row">
               <button class="btn btn-primary" id="btnTakePhoto" type="button">📷 Tirar Foto</button>
               <button class="btn btn-secondary" id="btnPickGallery" type="button">🖼️ Galeria</button>
             </div>
@@ -1153,49 +137,40 @@
               Dica: fotografe o <strong>recibo impresso da lotérica</strong> bem iluminado e de frente. O app reconhece múltiplos jogos no mesmo bilhete e abre a revisão antes de salvar.
             </div>
 
-            <!-- Loading AI -->
-            <div id="aiLoadingBox" class="hidden" style="text-align:center;padding:22px 10px;">
+            <div id="aiLoadingBox" class="loading hidden" role="status">
               <div class="spinner"></div>
-              <div style="font-weight:800;font-size:14px;color:var(--green-dark);">Lendo bilhete com IA...</div>
-              <div class="muted-note">Extraindo os jogos do recibo</div>
+              <strong>Lendo bilhete com IA...</strong>
               <button class="link-btn danger" id="btnCancelScan" type="button">Cancelar leitura</button>
             </div>
 
-            <!-- Tela de Revisão Pós-Foto -->
-            <div id="reviewContainer" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+            <div id="reviewContainer" class="review hidden">
               <div class="section-title">
-                <span>2. Revisão Obrigatória Pós-Foto</span>
+                <h2 id="reviewTitle" tabindex="-1">2. Revisão obrigatória</h2>
                 <button class="link-btn danger" id="btnCancelReview" type="button">Descartar</button>
               </div>
-              <div class="preview-img-wrap">
-                <img id="reviewPhotoImg" alt="Foto do bilhete" />
-              </div>
-              <div id="reviewAiNote" class="muted-note" style="margin-bottom:10px;"></div>
+              <button class="preview-img-wrap" id="reviewPhotoBtn" type="button">
+                <img id="reviewPhotoImg" alt="" />
+                <span class="zoom-hint"><span aria-hidden="true">🔍 </span>Toque para ampliar<span class="sr-only"> a foto do recibo</span></span>
+              </button>
+              <div id="reviewAiNote" class="muted-note"></div>
+              <div id="reviewContestWarn" class="api-warning hidden"></div>
               <div id="reviewGamesList"></div>
-              <button class="btn btn-secondary btn-sm" id="btnAddReviewGame" type="button" style="width:100%;margin-bottom:10px;">
-                + Adicionar outro jogo deste bilhete
-              </button>
-              <button class="btn btn-primary" id="btnConfirmReview" type="button">
-                ✅ Confirmar e Salvar no Grupo
-              </button>
+              <button class="btn btn-secondary" id="btnAddReviewGame" type="button">+ Adicionar outro jogo deste bilhete</button>
+              <button class="btn btn-primary" id="btnConfirmReview" type="button">✅ Confirmar e Salvar</button>
             </div>
           </div>
 
-          <!-- MODO MANUAL -->
           <div id="manualModeArea" class="hidden">
             <label class="field-label" for="manualLabelInput">Identificação do Cartão (opcional)</label>
-            <input type="text" id="manualLabelInput" class="text-input" placeholder="Ex: Bilhete 04 - Lotérica Centro" />
-
+            <input type="text" id="manualLabelInput" class="text-input" maxlength="80" placeholder="Ex: Bilhete 04 - Lotérica Centro" />
             <label class="field-label" for="manualQuickInput">Digitação rápida (2 números por dezena, espaço automático)</label>
-            <input type="text" id="manualQuickInput" class="text-input" inputmode="numeric" placeholder="Ex: 05 14 23 38 47 59" autocomplete="off" />
-            <div id="manualStatus" class="review-status hidden" style="margin:-4px 0 10px 0;"></div>
-
-            <div class="section-title" style="margin-top:4px;">
-              <span>Ou toque nos números (6 a 20)</span>
-              <span id="manualCountBadge" style="color:var(--green-dark);">0 selecionados</span>
+            <input type="text" id="manualQuickInput" class="text-input nums" inputmode="numeric" placeholder="Ex: 05 14 23 38 47 59" autocomplete="off" aria-describedby="manualStatus" />
+            <div id="manualStatus" class="review-status hidden" role="status"></div>
+            <div class="section-title">
+              <h2>Ou toque nos números</h2>
+              <span id="manualCountBadge">0 selecionados</span>
             </div>
-            <div class="num-grid" id="manualNumGrid"></div>
-
+            <div class="num-grid" id="manualNumGrid" role="group" aria-label="Números de 1 a 60"></div>
             <div class="btn-row">
               <button class="btn btn-secondary" id="btnClearManual" type="button">Limpar</button>
               <button class="btn btn-primary" id="btnSaveManual" type="button">Salvar Cartão</button>
@@ -1204,1881 +179,166 @@
         </div>
       </section>
 
-      <!-- TAB 3: CARTÕES -->
-      <section class="tab-view" id="tab-cartoes">
-        <div class="filter-bar" id="cartoesFilterBar">
-          <button class="filter-btn active" data-filter="todos" type="button">Todos</button>
-          <button class="filter-btn" data-filter="pessoal" type="button">Pessoal</button>
-          <button class="filter-btn" data-filter="familia" type="button">Família</button>
-          <button class="filter-btn" data-filter="trabalho" type="button">Trabalho</button>
-        </div>
-
-        <input type="search" id="searchTicketsInput" class="text-input" placeholder="Buscar por nome do bilhete ou dezena (ex: 17)..." />
-
+      <!-- CARTÕES -->
+      <section class="tab-view" id="tab-cartoes" aria-label="Cartões">
+        <div class="filter-bar" id="cartoesFilterBar" role="group" aria-label="Filtrar por grupo"></div>
+        <input type="search" id="searchTicketsInput" class="text-input" aria-label="Buscar cartão" placeholder="Buscar por nome ou dezena (ex: 17)" />
         <div class="section-title">
-          <span id="cartoesStatsLeft">0 cartões</span>
-          <span id="cartoesStatsRight">0 de 6 dez. • 0 de 7 dez.</span>
+          <h2 id="cartoesStatsLeft">0 cartões</h2>
+          <span id="cartoesStatsRight"></span>
         </div>
-
         <div id="cartoesList"></div>
       </section>
 
-      <!-- TAB 4: AJUSTES & BACKUP -->
-      <section class="tab-view" id="tab-ajustes">
-        <div class="card hidden" id="recoveryCard" style="border-color:#fecaca;">
-          <div class="section-title"><span>⚠️ Dados danificados encontrados</span></div>
-          <div class="muted-note" style="margin-bottom:10px;">
-            Parte do que estava salvo não pôde ser lida. Guardamos uma cópia original. Baixe-a antes de descartar.
-          </div>
+      <!-- BOLÃO -->
+      <section class="tab-view" id="tab-bolao" aria-label="Bolão">
+        <div class="card">
+          <label class="field-label" for="poolGroupSelect">Bolão do grupo</label>
+          <select id="poolGroupSelect" class="text-input"></select>
+          <dl class="pool-stats" id="poolStats"></dl>
+          <div class="winner-banner no-winner" id="poolPrize" role="status"></div>
+          <details class="more">
+            <summary>Valor total e regra do rateio</summary>
+            <label class="field-label" for="poolTotal">Valor total do bolão (R$)</label>
+            <input class="text-input" id="poolTotal" inputmode="decimal" autocomplete="off" />
+            <div class="muted-note">Em branco, o app soma R$ 6,00 por jogo simples. Preencha se pagou outro valor, como uma taxa da lotérica.</div>
+            <label class="check-label"><input type="checkbox" id="poolOnlyPaid" /> Dividir o prêmio só entre quem pagou</label>
+          </details>
+        </div>
+        <div class="section-title">
+          <h2>Participantes</h2>
+          <span id="peopleCount"></span>
+        </div>
+        <button class="btn btn-primary" id="btnAddPerson" type="button">+ Adicionar participante</button>
+        <div id="peopleList"></div>
+        <button class="btn btn-whatsapp" id="btnCopyPool" type="button">📋 Copiar bolão para WhatsApp</button>
+      </section>
+
+      <!-- AJUSTES -->
+      <section class="tab-view" id="tab-ajustes" aria-label="Ajustes">
+        <div class="card danger-card hidden" id="recoveryCard">
+          <div class="section-title"><h2>⚠️ Dados danificados encontrados</h2></div>
+          <div class="muted-note">Parte do que estava salvo não pôde ser lida. Guardamos uma cópia original. Baixe-a antes de descartar.</div>
           <div class="btn-row">
-            <button class="btn btn-secondary btn-sm" id="btnDownloadRecovery" type="button" style="width:100%;">⬇️ Baixar cópia</button>
-            <button class="btn btn-danger btn-sm" id="btnDiscardRecovery" type="button" style="width:100%;">Descartar</button>
+            <button class="btn btn-secondary btn-sm" id="btnDownloadRecovery" type="button">⬇️ Baixar cópia</button>
+            <button class="btn btn-danger btn-sm" id="btnDiscardRecovery" type="button">Descartar</button>
           </div>
         </div>
 
         <div class="card">
-          <div class="section-title"><span>Leitura por Foto (API Gemini)</span></div>
-          <label class="field-label" for="apiKeyInput">Chave da API do Gemini (Google AI Studio)</label>
-          <input type="password" id="apiKeyInput" class="text-input" placeholder="Cole sua chave AIza..." autocomplete="off" />
+          <div class="section-title"><h2>Grupos de jogos</h2></div>
+          <ul class="group-list" id="groupsList"></ul>
+          <button class="btn btn-primary btn-sm" id="btnAddGroup" type="button">+ Novo grupo</button>
+        </div>
 
-          <label class="field-label" for="apiModelSelect">Modelo de Visão</label>
+        <div class="card">
+          <div class="section-title"><h2>Leitura por foto (Gemini)</h2></div>
+          <details class="more help" id="keyHelp">
+            <summary id="keyHelpTitle">Como criar sua chave gratuita</summary>
+            <ol>
+              <li>Toque em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">abrir o Google AI Studio</a> e entre com a sua conta Google.</li>
+              <li>Se aparecerem os termos de uso, leia e aceite.</li>
+              <li>Toque em <strong>Create API key</strong> (Criar chave de API). Se pedir um projeto, use o que já aparece ou crie um novo.</li>
+              <li>Toque no botão de <strong>copiar</strong> ao lado da chave. Ela costuma começar com <strong>AQ.</strong> (as antigas, com <strong>AIza</strong>).</li>
+              <li>Volte a esta tela, cole a chave no campo abaixo e toque em <strong>Testar Conexão</strong>. Se aprovar, ela já fica salva.</li>
+            </ol>
+            <p><strong>Custo:</strong> há um plano gratuito com limite de uso. Não é preciso ativar cobrança nem informar cartão.</p>
+            <p><strong>Segurança:</strong> a chave é pessoal, como uma senha. Não envie a ninguém e não publique no GitHub.</p>
+            <p><strong>Privacidade:</strong> a foto é enviada ao Google para leitura. Evite que CPF ou outros dados pessoais apareçam nela.</p>
+            <p><strong>Não funcionou?</strong> Copie a chave de novo, sem espaços, ou crie outra. "Limite atingido" significa esperar e tentar mais tarde. Sem a chave, use Digitar Manual.</p>
+          </details>
+          <label class="field-label" for="apiKeyInput">Sua chave da API do Gemini</label>
+          <input type="password" id="apiKeyInput" class="text-input" placeholder="Cole aqui (AQ... ou AIza...)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <button class="link-btn" id="btnShowKey" type="button" aria-pressed="false">Mostrar chave</button>
+          <label class="field-label" for="apiModelSelect">Modelo de leitura</label>
           <select id="apiModelSelect" class="text-input">
             <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Padrão)</option>
             <option value="gemini-3.8-flash">gemini-3.8-flash (Mais completo)</option>
             <option value="gemini-3.6-flash">gemini-3.6-flash (Alternativo)</option>
           </select>
-
-          <div class="btn-row" style="margin-bottom:8px;">
-            <button class="btn btn-primary btn-sm" id="btnSaveApiKey" type="button" style="width:100%;">Salvar Chave</button>
-            <button class="btn btn-secondary btn-sm" id="btnTestApiKey" type="button" style="width:100%;">Testar Conexão</button>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" id="btnTestApiKey" type="button">Testar Conexão</button>
+            <button class="btn btn-secondary btn-sm" id="btnSaveApiKey" type="button">Salvar sem testar</button>
           </div>
-          <div class="muted-note">
-            A chave fica salva <strong>somente neste aparelho</strong> (localStorage). Gere uma chave gratuita em <strong>aistudio.google.com/apikey</strong>.
-          </div>
+          <div class="muted-note">A chave fica salva <strong>somente neste aparelho</strong> e não entra no backup.</div>
         </div>
 
         <div class="card">
-          <div class="section-title"><span>Backup e Segurança dos Jogos</span></div>
-          <div class="muted-note" style="margin-bottom:10px;">
-            Faça backup em JSON após cadastrar seus bilhetes para garantir que nada se perca e para transferir entre celulares se precisar.
+          <div class="section-title"><h2>Backup</h2><span id="backupStatus"></span></div>
+          <div class="muted-note">Os jogos existem só neste aparelho. Guarde o backup no iCloud, no Google Drive ou envie para você mesmo.</div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" id="btnExportBackup" type="button">⬇️ Exportar</button>
+            <button class="btn btn-secondary btn-sm" id="btnImportBackup" type="button">⬆️ Importar</button>
           </div>
-          <div class="btn-row" style="margin-bottom:8px;">
-            <button class="btn btn-primary btn-sm" id="btnExportBackup" type="button" style="width:100%;">⬇️ Exportar .JSON</button>
-            <button class="btn btn-secondary btn-sm" id="btnImportBackup" type="button" style="width:100%;">⬆️ Importar .JSON</button>
-          </div>
-          <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
-
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;">
-            <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
-              <input type="checkbox" id="saveThumbsCheck" checked style="width:18px;height:18px;" />
-              Salvar miniatura da foto no cartão
-            </label>
-          </div>
-          <div class="muted-note" id="storageUsageText" style="margin-top:8px;">Uso de memória local: calculando...</div>
+          <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" aria-hidden="true" tabindex="-1" />
+          <label class="check-label"><input type="checkbox" id="saveThumbsCheck" /> Guardar a foto do recibo no cartão</label>
+          <div class="muted-note" id="storageUsageText"></div>
         </div>
 
         <div class="card">
-          <div class="section-title"><span>Tabela de Multiplicação (6 a 8 Dezenas)</span></div>
+          <div class="section-title"><h2>Multiplicação dos prêmios</h2></div>
           <table class="ref-table">
-            <thead>
-              <tr>
-                <th>Aposta</th>
-                <th>Acertos</th>
-                <th>Prêmios Recebidos</th>
-              </tr>
-            </thead>
+            <thead><tr><th scope="col">Aposta</th><th scope="col">Acertos</th><th scope="col">Prêmios</th></tr></thead>
             <tbody>
-              <tr><td><strong>6 dez.</strong></td><td>4 / 5 / 6</td><td>1 Quadra / 1 Quina / 1 Mega</td></tr>
-              <tr><td><strong>7 dez.</strong></td><td>4 acertos</td><td><strong>3 Quadras</strong></td></tr>
-              <tr><td><strong>7 dez.</strong></td><td>5 acertos</td><td><strong>2 Quinas + 5 Quadras</strong></td></tr>
-              <tr><td><strong>7 dez.</strong></td><td>6 acertos</td><td><strong>1 Mega + 6 Quinas</strong></td></tr>
-              <tr><td><strong>8 dez.</strong></td><td>4 acertos</td><td><strong>6 Quadras</strong></td></tr>
-              <tr><td><strong>8 dez.</strong></td><td>5 acertos</td><td><strong>3 Quinas + 15 Quadras</strong></td></tr>
-              <tr><td><strong>8 dez.</strong></td><td>6 acertos</td><td><strong>1 Mega + 12 Quinas + 15 Quadras</strong></td></tr>
+              <tr><td>6 dez.</td><td>4 / 5 / 6</td><td>1 Quadra / 1 Quina / 1 Mega</td></tr>
+              <tr><td>7 dez.</td><td>4</td><td>3 Quadras</td></tr>
+              <tr><td>7 dez.</td><td>5</td><td>2 Quinas + 5 Quadras</td></tr>
+              <tr><td>7 dez.</td><td>6</td><td>1 Mega + 6 Quinas</td></tr>
+              <tr><td>8 dez.</td><td>4</td><td>6 Quadras</td></tr>
+              <tr><td>8 dez.</td><td>5</td><td>3 Quinas + 15 Quadras</td></tr>
+              <tr><td>8 dez.</td><td>6</td><td>1 Mega + 12 Quinas + 15 Quadras</td></tr>
             </tbody>
           </table>
-          <div class="muted-note" style="margin-top:8px;">Para apostas de 9 a 20 dezenas o app calcula a multiplicação automaticamente.</div>
+          <div class="muted-note">De 9 a 20 dezenas o cálculo é automático.</div>
         </div>
 
         <div class="card">
-          <div class="section-title"><span>Manutenção</span></div>
+          <div class="section-title"><h2>Versão do app</h2></div>
+          <div class="muted-note" id="updateStatus" role="status"></div>
+          <button class="btn btn-secondary btn-sm" id="btnCheckUpdate" type="button">🔄 Verificar atualização</button>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><h2>Manutenção</h2></div>
           <div class="btn-row">
-            <button class="btn btn-secondary btn-sm" id="btnLoadDemoAgain" type="button" style="width:100%;">Carregar Exemplos</button>
-            <button class="btn btn-danger btn-sm" id="btnWipeAll" type="button" style="width:100%;">Apagar Tudo</button>
+            <button class="btn btn-secondary btn-sm" id="btnLoadDemoAgain" type="button">Carregar Exemplos</button>
+            <button class="btn btn-danger btn-sm" id="btnWipeAll" type="button">Apagar Tudo</button>
           </div>
-          <div class="muted-note" style="margin-top:8px;">Versão 2.0</div>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Navigation -->
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-tab="conferir" type="button">
-        <span class="nav-icon">🏆</span>
-        <span>Conferir</span>
-      </button>
-      <button class="nav-item" data-tab="cadastrar" type="button">
-        <span class="nav-icon">📷</span>
-        <span>Cadastrar</span>
-      </button>
-      <button class="nav-item" data-tab="cartoes" type="button">
-        <span class="nav-icon">🎟️</span>
-        <span>Cartões</span>
-      </button>
-      <button class="nav-item" data-tab="ajustes" type="button">
-        <span class="nav-icon">⚙️</span>
-        <span>Ajustes</span>
-      </button>
+    <nav class="bottom-nav" aria-label="Principal">
+      <button class="nav-item active" data-tab="conferir" type="button" aria-current="page"><span class="nav-icon" aria-hidden="true">🏆</span><span>Conferir</span></button>
+      <button class="nav-item" data-tab="cadastrar" type="button"><span class="nav-icon" aria-hidden="true">📷</span><span>Cadastrar</span></button>
+      <button class="nav-item" data-tab="cartoes" type="button"><span class="nav-icon" aria-hidden="true">🎟️</span><span>Cartões</span></button>
+      <button class="nav-item" data-tab="bolao" type="button"><span class="nav-icon" aria-hidden="true">👥</span><span>Bolão</span></button>
+      <button class="nav-item" data-tab="ajustes" type="button"><span class="nav-icon" aria-hidden="true">⚙️</span><span>Ajustes</span></button>
     </nav>
   </div>
 
-  <!-- Photo / Edit Modal -->
   <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal-box">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head">
-        <div class="modal-title" id="modalTitle">Detalhes</div>
-        <button class="modal-close" id="modalCloseBtn" type="button">×</button>
+        <h2 class="modal-title" id="modalTitle" tabindex="-1">Detalhes</h2>
+        <button class="modal-close" id="modalCloseBtn" type="button" aria-label="Fechar">×</button>
       </div>
       <div id="modalBody"></div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div class="toast" id="toast"></div>
-
-  <script>
-    (function () {
-      'use strict';
-
-      const STORAGE_KEY = 'mega_virada_app_v1';
-      const RECOVERY_KEY = 'mega_virada_app_v1_recuperacao';
-      const MIN_DEZENAS = 6;
-      const MAX_DEZENAS = 20;
-      const PRECO_APOSTA_SIMPLES = 6; // R$, Mega da Virada 2026
-      const EMPTY_DRAWN = ['', '', '', '', '', ''];
-      const DEMO_DRAWN = ['05', '14', '23', '38', '47', '56'];
-      // O primeiro é o padrão; os demais são tentados se o modelo escolhido não existir mais (HTTP 404).
-      const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
-      const GEMINI_TIMEOUT_MS = 60000;
-      const GROUPS = [
-        { id: 'pessoal', label: 'Pessoal', emoji: '👤' },
-        { id: 'familia', label: 'Família', emoji: '👨‍👩‍👧‍👦' },
-        { id: 'trabalho', label: 'Trabalho', emoji: '💼' }
-      ];
-
-      function createDemoTickets() {
-        const now = Date.now();
-        return [
-          { id: 'demo-1', label: 'Bolão Família #01', group: 'familia', numbers: [5, 14, 23, 38, 47, 56, 60], createdAt: now - 9000 },
-          { id: 'demo-2', label: 'Bolão Família #02', group: 'familia', numbers: [5, 14, 23, 38, 41, 52], createdAt: now - 8000 },
-          { id: 'demo-3', label: 'Bolão Família #03', group: 'familia', numbers: [3, 14, 29, 44, 51, 59], createdAt: now - 7000 },
-          { id: 'demo-4', label: 'Bolão Trabalho #01', group: 'trabalho', numbers: [5, 14, 23, 38, 47, 55, 58], createdAt: now - 6000 },
-          { id: 'demo-5', label: 'Bolão Trabalho #02', group: 'trabalho', numbers: [5, 14, 23, 31, 42, 50], createdAt: now - 5000 },
-          { id: 'demo-6', label: 'Bolão Trabalho #03', group: 'trabalho', numbers: [8, 19, 27, 38, 47, 56], createdAt: now - 4000 },
-          { id: 'demo-7', label: 'Meu Jogo #01', group: 'pessoal', numbers: [5, 14, 23, 38, 49, 53, 60], createdAt: now - 3000 },
-          { id: 'demo-8', label: 'Meu Jogo #02', group: 'pessoal', numbers: [2, 11, 23, 34, 47, 59], createdAt: now - 2000 },
-          { id: 'demo-9', label: 'Meu Jogo #03', group: 'pessoal', numbers: [1, 10, 22, 33, 44, 55], createdAt: now - 1000 }
-        ];
-      }
-
-      let state = {
-        tickets: [],
-        drawn: [...DEMO_DRAWN],
-        isDemo: true,
-        activeGroupLock: 'pessoal',
-        conferirFilter: 'todos',
-        cartoesFilter: 'todos',
-        apiKey: '',
-        apiModel: GEMINI_MODELS[0],
-        saveThumbs: true
-      };
-
-      let manualSelected = [];
-      let reviewSession = {
-        thumbDataUrl: null,
-        games: []
-      };
-      let currentScan = null;     // leitura de foto em andamento
-      let recoveryRaw = null;     // cópia de dados que não puderam ser lidos
-      let persistBlocked = false; // true = não gravar por cima dos dados danificados
-
-      // ---------- Utilities ----------
-      function pad2(n) {
-        return String(n).padStart(2, '0');
-      }
-
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function groupMeta(id) {
-        return GROUPS.find(g => g.id === id) || GROUPS[0];
-      }
-
-      let toastTimer = null;
-      function showToast(msg, ms) {
-        const el = document.getElementById('toast');
-        el.textContent = msg;
-        el.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), ms || Math.max(2500, msg.length * 60));
-      }
-
-      function newId() {
-        return 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-      }
-
-      function comb(n, k) {
-        if (k < 0 || k > n) return 0;
-        let r = 1;
-        for (let i = 1; i <= k; i++) r = r * (n - k + i) / i;
-        return Math.round(r);
-      }
-
-      const DEMO_NUMBERS = {};
-      createDemoTickets().forEach(t => { DEMO_NUMBERS[t.id] = t.numbers.join(','); });
-
-      // Só é exemplo se o id E as dezenas forem os originais (um exemplo editado vira jogo do usuário).
-      function isDemoTicket(t) {
-        return DEMO_NUMBERS[t.id] !== undefined && DEMO_NUMBERS[t.id] === t.numbers.join(',');
-      }
-
-      // Remove os exemplos (e o sorteio de exemplo) sem tocar nos jogos reais.
-      function dropDemo() {
-        if (!state.tickets.some(isDemoTicket)) return;
-        state.tickets = state.tickets.filter(t => !isDemoTicket(t));
-        if (state.drawn.join() === DEMO_DRAWN.join()) state.drawn = [...EMPTY_DRAWN];
-        state.isDemo = false;
-      }
-
-      // Normaliza um cartão vindo do armazenamento ou de um backup. Retorna null se não for aproveitável.
-      function sanitizeTicket(t) {
-        if (!t || typeof t !== 'object' || !Array.isArray(t.numbers)) return null;
-        const nums = t.numbers.map(n =>
-          (typeof n === 'number' || (typeof n === 'string' && /^\d{1,2}$/.test(n))) ? Number(n) : NaN
-        );
-        const check = validateNumbers(nums);
-        if (!check.valid) return null;
-        const clean = {
-          id: (typeof t.id === 'string' && t.id) ? t.id : newId(),
-          label: (typeof t.label === 'string' && t.label.trim()) ? t.label : 'Sem nome',
-          group: GROUPS.some(g => g.id === t.group) ? t.group : 'pessoal',
-          numbers: check.sorted,
-          createdAt: Number.isFinite(t.createdAt) ? t.createdAt : Date.now()
-        };
-        if (typeof t.photo === 'string' && t.photo.startsWith('data:image/')) clean.photo = t.photo;
-        return clean;
-      }
-
-      function sanitizeDrawn(d) {
-        if (!Array.isArray(d) || d.length !== 6) return null;
-        return d.map(v => {
-          const x = String(v == null ? '' : v).trim();
-          if (!/^\d{1,2}$/.test(x) || Number(x) === 0) return '';
-          return pad2(Number(x));
-        });
-      }
-
-      function loadState() {
-        let raw;
-        try {
-          raw = localStorage.getItem(STORAGE_KEY);
-          recoveryRaw = localStorage.getItem(RECOVERY_KEY);
-        } catch (e) {
-          state.tickets = [];
-          state.drawn = [...EMPTY_DRAWN];
-          state.isDemo = false;
-          setTimeout(() => alert('O navegador está bloqueando o armazenamento. Os jogos cadastrados agora NÃO ficarão salvos.'), 300);
-          return;
-        }
-
-        if (!raw) {
-          state.tickets = createDemoTickets();
-          state.isDemo = true;
-          saveState();
-          return;
-        }
-
-        let parsed = null;
-        try { parsed = JSON.parse(raw); } catch (e) { /* tratado abaixo */ }
-        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tickets)) {
-          state.tickets = [];
-          state.drawn = [...EMPTY_DRAWN];
-          state.isDemo = false;
-          quarantine(raw, 'Os dados salvos estão danificados e não puderam ser lidos.');
-          return;
-        }
-
-        const photos = Array.isArray(parsed.photos) ? parsed.photos : [];
-        const tickets = parsed.tickets
-          .map(t => (t && Number.isInteger(t.photoRef)) ? Object.assign({}, t, { photo: photos[t.photoRef] }) : t)
-          .map(sanitizeTicket);
-        const lost = tickets.filter(t => !t).length;
-        delete parsed.photos;
-        state = Object.assign({}, state, parsed);
-        state.tickets = tickets.filter(Boolean);
-        state.drawn = sanitizeDrawn(parsed.drawn) || [...EMPTY_DRAWN];
-        if (!GEMINI_MODELS.includes(state.apiModel)) state.apiModel = GEMINI_MODELS[0];
-        if (typeof state.apiKey !== 'string') state.apiKey = '';
-        if (!GROUPS.some(g => g.id === state.activeGroupLock)) state.activeGroupLock = 'pessoal';
-        ['conferirFilter', 'cartoesFilter'].forEach(f => {
-          if (!GROUPS.some(g => g.id === state[f])) state[f] = 'todos';
-        });
-        if (lost > 0) quarantine(raw, `${lost} cartão(ões) salvo(s) estão danificados e não puderam ser lidos.`);
-      }
-
-      // Guarda a cópia original antes de qualquer gravação; se não couber, bloqueia novas gravações.
-      function quarantine(raw, reason) {
-        if (recoveryRaw === raw) return; // já guardado e já avisado
-        try {
-          if (recoveryRaw) throw new Error('já existe uma cópia');
-          localStorage.setItem(RECOVERY_KEY, raw);
-        } catch (e) {
-          persistBlocked = true;
-        }
-        recoveryRaw = raw;
-        setTimeout(() => alert(`${reason}\n\nNada foi apagado: baixe a cópia original em Ajustes.` +
-          (persistBlocked ? '\n\nAté você descartar essa cópia, novos jogos NÃO serão salvos.' : '')), 300);
-      }
-
-      // Fotos iguais (vários jogos do mesmo recibo) são gravadas uma única vez.
-      function serializeState(tickets) {
-        const photos = [];
-        const index = new Map();
-        const slim = tickets.map(t => {
-          const copy = Object.assign({}, t);
-          delete copy.photo;
-          delete copy.photoRef;
-          if (t.photo) {
-            if (!index.has(t.photo)) { index.set(t.photo, photos.length); photos.push(t.photo); }
-            copy.photoRef = index.get(t.photo);
-          }
-          return copy;
-        });
-        return JSON.stringify(Object.assign({}, state, { tickets: slim, photos }));
-      }
-
-      function saveState() {
-        state.isDemo = state.tickets.some(isDemoTicket);
-        const result = { ok: false, photosRemoved: 0 };
-        if (!persistBlocked) {
-          const tryWrite = (tickets) => {
-            try { localStorage.setItem(STORAGE_KEY, serializeState(tickets)); return true; } catch (e) { return false; }
-          };
-          result.ok = tryWrite(state.tickets);
-          if (!result.ok) {
-            // Memória cheia: abre mão das fotos mais antigas, nunca dos jogos.
-            const oldestFirst = state.tickets.filter(t => t.photo).sort((a, b) => a.createdAt - b.createdAt);
-            const photos = [...new Set(oldestFirst.map(t => t.photo))];
-            const dropped = new Set();
-            for (const ph of photos) {
-              dropped.add(ph);
-              const candidate = state.tickets.map(t => dropped.has(t.photo) ? Object.assign({}, t, { photo: undefined }) : t);
-              if (tryWrite(candidate)) {
-                state.tickets.forEach(t => { if (dropped.has(t.photo)) delete t.photo; });
-                result.ok = true;
-                result.photosRemoved = dropped.size;
-                break;
-              }
-            }
-          }
-        }
-        updateStorageIndicator();
-        return result;
-      }
-
-      // Aplica uma alteração e só a mantém se ela for realmente gravada.
-      // Retorna null em caso de falha, ou um texto extra para o aviso ('' normalmente).
-      function commit(change) {
-        const before = {
-          tickets: state.tickets.map(t => Object.assign({}, t)),
-          drawn: [...state.drawn]
-        };
-        change();
-        const res = saveState();
-        if (!res.ok) {
-          state.tickets = before.tickets;
-          state.drawn = before.drawn;
-          state.isDemo = state.tickets.some(isDemoTicket);
-        }
-        if (state.drawn.join() !== before.drawn.join()) buildDrawInputs();
-        renderAll();
-        if (!res.ok) {
-          alert(persistBlocked
-            ? 'NÃO FOI SALVO.\n\nHá dados danificados aguardando decisão: baixe e descarte a cópia em Ajustes e tente de novo.'
-            : 'NÃO FOI SALVO.\n\nA memória do navegador está cheia ou bloqueada. Exporte um backup em Ajustes e exclua cartões que não precisa.');
-          return null;
-        }
-        return res.photosRemoved ? ` Memória cheia: ${res.photosRemoved} foto(s) antiga(s) removida(s).` : '';
-      }
-
-      // Para gravações secundárias (dezenas, preferências): avisa se falhar, sem interromper.
-      function saveOrWarn() {
-        const res = saveState();
-        if (!res.ok) showToast('⚠️ Não foi possível salvar na memória do navegador. Faça um backup.', 5000);
-        return res.ok;
-      }
-
-      function updateStorageIndicator() {
-        const el = document.getElementById('storageUsageText');
-        if (!el) return;
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY) || '';
-          const kb = (raw.length * 2 / 1024).toFixed(1);
-          el.textContent = `Uso de memória local: ${kb} KB (${state.tickets.length} cartões salvos)`;
-        } catch (e) {
-          el.textContent = 'Uso de memória local indisponível.';
-        }
-      }
-
-      // ---------- Prize math (6 to 20 numbers) ----------
-      function getDrawStatus() {
-        const nums = [];
-        let error = false;
-        state.drawn.forEach(val => {
-          const v = String(val || '');
-          if (v.length < 2) return; // vazio ou ainda sendo digitado
-          const n = parseInt(v, 10);
-          if (n < 1 || n > 60 || nums.includes(n)) error = true;
-          else nums.push(n);
-        });
-        return { nums, error, complete: !error && nums.length === 6 };
-      }
-
-      function evaluateTicket(ticket, drawnSet) {
-        const hits = ticket.numbers.filter(n => drawnSet.has(n));
-        const k = hits.length;
-        const size = ticket.numbers.length;
-        // Uma aposta de N dezenas equivale a C(N,6) jogos simples:
-        // com k acertos, C(k,j) * C(N-k, 6-j) deles têm exatamente j acertos.
-        const megas = comb(k, 6);
-        const quinas = comb(k, 5) * comb(size - k, 1);
-        const quadras = comb(k, 4) * comb(size - k, 2);
-
-        const prizeParts = [];
-        if (megas > 0) prizeParts.push(`${megas} ${megas === 1 ? 'Mega' : 'Megas'}`);
-        if (quinas > 0) prizeParts.push(`${quinas} ${quinas === 1 ? 'Quina' : 'Quinas'}`);
-        if (quadras > 0) prizeParts.push(`${quadras} ${quadras === 1 ? 'Quadra' : 'Quadras'}`);
-
-        const tier = megas > 0 ? 'mega' : (quinas > 0 ? 'quina' : (quadras > 0 ? 'quadra' : 'none'));
-        return {
-          hitsCount: k,
-          hitsSet: new Set(hits),
-          megas,
-          quinas,
-          quadras,
-          isAwarded: megas + quinas + quadras > 0,
-          tier,
-          prizeText: prizeParts.join(' + ')
-        };
-      }
-
-      // "05142338" e "05 14 23 38" são equivalentes: sequências longas são quebradas de 2 em 2.
-      function dezenaTokens(str) {
-        const runs = String(str || '').match(/\d+/g) || [];
-        return runs.flatMap(r => r.length > 2 ? r.match(/\d{1,2}/g) : [r]);
-      }
-
-      function parseNumberString(str) {
-        return dezenaTokens(str).map(m => parseInt(m, 10));
-      }
-
-      // O teclado numérico do iPhone não tem espaço: o campo separa as dezenas sozinho.
-      function formatDezenasField(inp, ev) {
-        const v = inp.value;
-        const caret = inp.selectionStart == null ? v.length : inp.selectionStart;
-        const deleting = Boolean(ev && /^delete/.test(ev.inputType || ''));
-        let out = dezenaTokens(v).join(' ');
-        if (!deleting && out && /\D$/.test(v)) out += ' ';
-        if (out === v) return;
-        const digitsBefore = v.slice(0, caret).replace(/\D/g, '').length;
-        let pos = out.length;
-        if (caret < v.length) {
-          pos = 0;
-          for (let seen = 0; pos < out.length && seen < digitsBefore; pos++) {
-            if (out[pos] !== ' ') seen++;
-          }
-        }
-        inp.value = out;
-        inp.setSelectionRange(pos, pos);
-      }
-
-      function describeNumbers(check) {
-        const n = check.sorted.length;
-        return `${n} dezenas${n > 6 ? ` = ${comb(n, 6).toLocaleString('pt-BR')} jogos` : ''}`;
-      }
-
-      // Confirma situações incomuns antes de salvar: apostas grandes e jogos repetidos.
-      function confirmUnusual(items, ignoreId) {
-        for (const it of items) {
-          const n = it.numbers.length;
-          if (n >= 8) {
-            const jogos = comb(n, 6);
-            const preco = (jogos * PRECO_APOSTA_SIMPLES).toLocaleString('pt-BR');
-            if (!confirm(`"${it.label}" tem ${n} dezenas, uma aposta de ${jogos.toLocaleString('pt-BR')} jogos (R$ ${preco}).\n\nEstá igual ao recibo?`)) return false;
-          }
-        }
-        const seen = new Map();
-        state.tickets.forEach(t => {
-          if (t.id !== ignoreId && !isDemoTicket(t)) seen.set(t.numbers.join(' '), `${t.label}, ${groupMeta(t.group).label}`);
-        });
-        const dups = [];
-        items.forEach(it => {
-          const key = it.numbers.join(' ');
-          if (seen.has(key)) dups.push(`• ${it.numbers.map(pad2).join(' ')} (${seen.get(key)})`);
-          else seen.set(key, it.label);
-        });
-        if (dups.length === 0) return true;
-        const extra = dups.length > 5 ? `\n… e mais ${dups.length - 5}` : '';
-        return confirm(`Dezenas já cadastradas:\n${dups.slice(0, 5).join('\n')}${extra}\n\nOK = salvar mesmo assim\nCancelar = voltar sem salvar`);
-      }
-
-      function validateNumbers(nums) {
-        if (!Array.isArray(nums)) return { valid: false, reason: 'Lista inválida' };
-        const seen = new Set();
-        for (const n of nums) {
-          if (!Number.isInteger(n) || n < 1 || n > 60) {
-            return { valid: false, reason: `Número inválido (${Number.isInteger(n) ? pad2(n) : '?'}) — use apenas de 01 a 60.` };
-          }
-          if (seen.has(n)) {
-            return { valid: false, reason: `Número repetido (${pad2(n)}).` };
-          }
-          seen.add(n);
-        }
-        if (nums.length < MIN_DEZENAS || nums.length > MAX_DEZENAS) {
-          return { valid: false, reason: `Tem ${nums.length} número(s) — precisa ter de ${MIN_DEZENAS} a ${MAX_DEZENAS} dezenas.` };
-        }
-        return { valid: true, sorted: [...seen].sort((a, b) => a - b) };
-      }
-
-      // ---------- Rendering Header & Demo Banner ----------
-      function renderGlobalChrome() {
-        const count = state.tickets.length;
-        document.getElementById('headerCountPill').textContent = `${count} ${count === 1 ? 'jogo' : 'jogos'}`;
-        const demoCount = state.tickets.filter(isDemoTicket).length;
-        document.getElementById('demoBanner').classList.toggle('hidden', demoCount === 0);
-        document.getElementById('demoBannerText').innerHTML =
-          `<strong>Modo demonstração:</strong> ${demoCount} ${demoCount === 1 ? 'jogo de exemplo' : 'jogos de exemplo'}. ${demoCount < count ? 'Seus jogos reais serão mantidos.' : 'Saem ao salvar seu 1º jogo.'}`;
-        document.getElementById('recoveryCard').classList.toggle('hidden', !recoveryRaw);
-        document.getElementById('apiWarningBox').classList.toggle('hidden', Boolean(state.apiKey && state.apiKey.trim()));
-      }
-
-      // ---------- TAB 1: CONFERIR ----------
-      function buildDrawInputs() {
-        const grid = document.getElementById('drawInputsGrid');
-        grid.innerHTML = '';
-        for (let i = 0; i < 6; i++) {
-          const inp = document.createElement('input');
-          inp.type = 'tel';
-          inp.inputMode = 'numeric';
-          inp.maxLength = 2;
-          inp.className = 'draw-input';
-          inp.placeholder = '--';
-          inp.value = state.drawn[i] || '';
-          inp.dataset.idx = String(i);
-
-          inp.addEventListener('input', (e) => {
-            let cleaned = e.target.value.replace(/\D/g, '').slice(0, 2);
-            const deleting = /^delete/.test(e.inputType || '');
-            if (/^[7-9]$/.test(cleaned) && !deleting) cleaned = '0' + cleaned; // só pode ser 07, 08 ou 09
-            e.target.value = cleaned;
-            state.drawn[i] = cleaned;
-            saveOrWarn();
-            validateDrawInputStyles();
-            renderConferirResults();
-            if (cleaned.length === 2 && i < 5) {
-              const next = grid.querySelector(`input[data-idx="${i + 1}"]`);
-              if (next) next.focus();
-            }
-          });
-
-          inp.addEventListener('blur', () => {
-            const v = state.drawn[i];
-            if (v && v.length === 1) {
-              const n = parseInt(v, 10);
-              if (n >= 1 && n <= 9) {
-                state.drawn[i] = pad2(n);
-                inp.value = state.drawn[i];
-                saveOrWarn();
-                validateDrawInputStyles();
-                renderConferirResults();
-              }
-            }
-          });
-
-          grid.appendChild(inp);
-        }
-        validateDrawInputStyles();
-      }
-
-      function validateDrawInputStyles() {
-        const inputs = document.querySelectorAll('#drawInputsGrid .draw-input');
-        const counts = {};
-        state.drawn.forEach(v => {
-          const n = String(v).length === 2 ? parseInt(v, 10) : NaN;
-          if (!isNaN(n) && n >= 1 && n <= 60) counts[n] = (counts[n] || 0) + 1;
-        });
-
-        let hasErr = false;
-        inputs.forEach((inp, idx) => {
-          const v = String(state.drawn[idx] || '').trim();
-          if (!v) {
-            inp.classList.remove('invalid');
-            return;
-          }
-          const n = parseInt(v, 10);
-          const bad = v.length === 2 && (isNaN(n) || n < 1 || n > 60 || counts[n] > 1);
-          inp.classList.toggle('invalid', bad);
-          if (bad) hasErr = true;
-        });
-
-        const validNums = getDrawStatus().nums;
-        const pending = state.drawn.some(v => String(v).length === 1);
-        document.getElementById('drawnCountLabel').textContent = `${validNums.length} / 6`;
-        const hint = document.getElementById('drawStatusHint');
-        if (hasErr) {
-          hint.textContent = 'Atenção: corrija números repetidos ou fora de 01–60.';
-          hint.style.color = '#dc2626';
-        } else if (validNums.length === 6) {
-          hint.textContent = 'Conferência completa ativa!';
-          hint.style.color = '#047857';
-        } else {
-          hint.textContent = pending ? 'Use 2 números por dezena (ex.: 05)' : 'Digite as 6 dezenas sorteadas (01 a 60)';
-          hint.style.color = '';
-        }
-      }
-
-      function renderConferirResults() {
-        const draw = getDrawStatus();
-        const validDrawn = draw.error ? [] : draw.nums;
-        const drawnSet = new Set(validDrawn);
-
-        // Evaluate every ticket once
-        const evaluated = state.tickets.map(t => ({
-          ticket: t,
-          eval: evaluateTicket(t, drawnSet)
-        }));
-
-        // Group summaries (Pessoal, Família, Trabalho)
-        const groupStats = {};
-        GROUPS.forEach(g => {
-          groupStats[g.id] = {
-            id: g.id,
-            label: g.label,
-            emoji: g.emoji,
-            count: 0,
-            megas: 0,
-            quinas: 0,
-            quadras: 0,
-            awardedTickets: 0,
-            bestHits: 0
-          };
-        });
-
-        evaluated.forEach(item => {
-          const gs = groupStats[item.ticket.group] || groupStats.pessoal;
-          gs.count += 1;
-          gs.megas += item.eval.megas;
-          gs.quinas += item.eval.quinas;
-          gs.quadras += item.eval.quadras;
-          if (item.eval.isAwarded) gs.awardedTickets += 1;
-          if (item.eval.hitsCount > gs.bestHits) gs.bestHits = item.eval.hitsCount;
-        });
-
-        // Winner Banner
-        const winningGroups = GROUPS.map(g => groupStats[g.id]).filter(gs => gs.megas + gs.quinas + gs.quadras > 0);
-        const banner = document.getElementById('winnerBanner');
-        const partial = draw.complete ? '' : `⏳ Parcial (${validDrawn.length} de 6) — `;
-        if (draw.error) {
-          banner.className = 'winner-banner no-winner';
-          banner.textContent = 'Corrija as dezenas em vermelho para conferir.';
-        } else if (validDrawn.length === 0) {
-          banner.className = 'winner-banner no-winner';
-          banner.textContent = 'Digite as dezenas sorteadas acima para ver qual grupo ganhou.';
-        } else if (winningGroups.length > 0) {
-          banner.className = 'winner-banner has-winner';
-          const names = winningGroups.map(g => `${g.emoji} ${g.label}`).join(', ');
-          banner.textContent = `${partial}🏆 Premiado${winningGroups.length > 1 ? 's' : ''}: ${names}!`;
-        } else {
-          banner.className = 'winner-banner no-winner';
-          banner.textContent = draw.complete
-            ? 'Nenhum grupo atingiu 4 ou mais acertos.'
-            : `${partial}ainda sem 4 acertos. Complete as 6 dezenas para o resultado final.`;
-        }
-
-        // Render 3 group cards
-        const summaryGrid = document.getElementById('groupSummaryGrid');
-        summaryGrid.innerHTML = '';
-        GROUPS.forEach(g => {
-          const gs = groupStats[g.id];
-          const isWin = gs.megas + gs.quinas + gs.quadras > 0;
-          const card = document.createElement('div');
-          card.className = 'group-box' + (isWin ? ' awarded' : '') + (state.conferirFilter === g.id ? ' selected' : '');
-
-          const prizeLines = [];
-          if (gs.megas) prizeLines.push(`🏆 ${gs.megas} Mega${gs.megas > 1 ? 's' : ''}`);
-          if (gs.quinas) prizeLines.push(`⭐ ${gs.quinas} Quina${gs.quinas > 1 ? 's' : ''}`);
-          if (gs.quadras) prizeLines.push(`🎯 ${gs.quadras} Quadra${gs.quadras > 1 ? 's' : ''}`);
-
-          card.innerHTML = `
-            <div class="gb-top">
-              <span class="gb-name">${escapeHtml(g.label)}</span>
-              <span class="gb-count">${gs.count}</span>
-            </div>
-            ${isWin
-              ? '<span class="gb-badge-win">🏆 PREMIADO</span>'
-              : `<span class="gb-badge-none">${draw.complete ? 'Sem prêmio' : 'Aguardando'}</span>`}
-            <div class="gb-prizes">${isWin ? prizeLines.join('<br>') : '0 prêmios'}</div>
-            <div class="gb-best">Melhor: <strong>${gs.count ? gs.bestHits : '-'}</strong> ${gs.count ? (gs.bestHits === 1 ? 'acerto' : 'acertos') : ''}</div>
-          `;
-
-          card.addEventListener('click', () => {
-            state.conferirFilter = (state.conferirFilter === g.id) ? 'todos' : g.id;
-            syncFilterButtons('#conferirFilterBar', state.conferirFilter);
-            renderConferirResults();
-          });
-
-          summaryGrid.appendChild(card);
-        });
-
-        // Filtered list
-        const filtered = evaluated.filter(item =>
-          state.conferirFilter === 'todos' ? true : item.ticket.group === state.conferirFilter
-        );
-
-        // Sort: highest hits first -> highest prize weight -> 7-number bets -> newest
-        filtered.sort((a, b) => {
-          if (b.eval.hitsCount !== a.eval.hitsCount) return b.eval.hitsCount - a.eval.hitsCount;
-          const wa = a.eval.megas * 10000 + a.eval.quinas * 100 + a.eval.quadras;
-          const wb = b.eval.megas * 10000 + b.eval.quinas * 100 + b.eval.quadras;
-          if (wb !== wa) return wb - wa;
-          if (b.ticket.numbers.length !== a.ticket.numbers.length) return b.ticket.numbers.length - a.ticket.numbers.length;
-          return (b.ticket.createdAt || 0) - (a.ticket.createdAt || 0);
-        });
-
-        // Update Scoreboard
-        let totM = 0, totQi = 0, totQa = 0;
-        filtered.forEach(item => {
-          totM += item.eval.megas;
-          totQi += item.eval.quinas;
-          totQa += item.eval.quadras;
-        });
-
-        document.getElementById('scoreMega').textContent = String(totM);
-        document.getElementById('scoreQuina').textContent = String(totQi);
-        document.getElementById('scoreQuadra').textContent = String(totQa);
-        document.getElementById('scoreMegaBox').classList.toggle('lit', totM > 0);
-        document.getElementById('scoreQuinaBox').classList.toggle('lit', totQi > 0);
-        document.getElementById('scoreQuadraBox').classList.toggle('lit', totQa > 0);
-
-        const filterLabel = state.conferirFilter === 'todos' ? 'Todos' : groupMeta(state.conferirFilter).label;
-        document.getElementById('wppFilterLabel').textContent = filterLabel;
-        document.getElementById('rankingCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'cartão' : 'cartões'}`;
-
-        // Render Ranking List
-        const listEl = document.getElementById('rankingList');
-        listEl.innerHTML = '';
-
-        if (filtered.length === 0) {
-          listEl.innerHTML = '<div class="card empty-state">Nenhum cartão cadastrado neste grupo.<br>Use a aba <strong>Cadastrar</strong> para adicionar seus jogos.</div>';
-          return;
-        }
-
-        filtered.forEach(({ ticket, eval: ev }) => {
-          const gm = groupMeta(ticket.group);
-          const card = document.createElement('div');
-          let tierClass = '';
-          if (ev.tier === 'mega') tierClass = ' winner-mega';
-          else if (ev.tier === 'quina') tierClass = ' winner-quina';
-          else if (ev.tier === 'quadra') tierClass = ' winner-quadra';
-          card.className = 'ticket-card' + tierClass;
-
-          const ballsHtml = ticket.numbers.map(n =>
-            `<span class="ball${ev.hitsSet.has(n) ? ' hit' : ''}">${pad2(n)}</span>`
-          ).join('');
-
-          const hitsClass = ev.tier === 'mega' ? ' gold' : (ev.hitsCount >= 4 ? ' lit' : '');
-          const prizeHtml = ev.isAwarded
-            ? `<div class="prize-line ${ev.tier}">🏆 Contemplado: ${escapeHtml(ev.prizeText)}</div>`
-            : '';
-
-          card.innerHTML = `
-            <div class="ticket-head">
-              <div class="ticket-title-wrap">
-                <div class="ticket-name">${escapeHtml(ticket.label)}</div>
-                <div class="tags-row">
-                  <span class="tag tag-${gm.id}">${gm.emoji} ${gm.label}</span>
-                  <span class="tag tag-size${ticket.numbers.length >= 7 ? ' seven' : ''}">${ticket.numbers.length} dezenas</span>
-                  ${ticket.photo ? '<span class="tag tag-size">📷 Foto</span>' : ''}
-                </div>
-              </div>
-              <div class="hits-pill${hitsClass}">
-                <div class="hits-num">${ev.hitsCount}</div>
-                <div class="hits-txt">${ev.hitsCount === 1 ? 'acerto' : 'acertos'}</div>
-              </div>
-            </div>
-            <div class="balls-row">${ballsHtml}</div>
-            ${prizeHtml}
-          `;
-
-          if (ticket.photo) {
-            card.style.cursor = 'pointer';
-            card.addEventListener('click', () => openPhotoModal(ticket));
-          }
-
-          listEl.appendChild(card);
-        });
-      }
-
-      function syncFilterButtons(selector, activeFilter) {
-        document.querySelectorAll(`${selector} .filter-btn`).forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.filter === activeFilter);
-        });
-      }
-
-      function copyWhatsappSummary() {
-        const draw = getDrawStatus();
-        if (draw.error) { showToast('Corrija as dezenas em vermelho antes de copiar.'); return; }
-        if (draw.nums.length === 0) { showToast('Digite as dezenas sorteadas antes de copiar o resumo.'); return; }
-        const validDrawn = draw.nums;
-        const drawnSet = new Set(validDrawn);
-        const filter = state.conferirFilter;
-        const filterTitle = filter === 'todos' ? 'GERAL (Todos os Grupos)' : groupMeta(filter).label.toUpperCase();
-
-        const subset = state.tickets
-          .filter(t => filter === 'todos' ? true : t.group === filter)
-          .map(t => ({ ticket: t, ev: evaluateTicket(t, drawnSet) }))
-          .sort((a, b) => b.ev.hitsCount - a.ev.hitsCount);
-
-        let m = 0, qi = 0, qa = 0;
-        subset.forEach(x => { m += x.ev.megas; qi += x.ev.quinas; qa += x.ev.quadras; });
-
-        const lines = [];
-        lines.push(`🍀 *CONFERÊNCIA MEGA DA VIRADA — ${filterTitle}*`);
-        if (subset.some(x => isDemoTicket(x.ticket))) lines.push('⚠️ *EXEMPLO:* contém jogos de demonstração, não é resultado real.');
-        if (!draw.complete) lines.push(`⏳ *RESULTADO PARCIAL:* faltam ${6 - validDrawn.length} dezena(s).`);
-        lines.push(`🎱 Dezenas sorteadas: ${validDrawn.map(pad2).join(' - ')}`);
-        lines.push(`🎟️ Cartões conferidos: ${subset.length}`);
-        lines.push('');
-
-        if (m + qi + qa > 0) {
-          lines.push(draw.complete ? '🏆 *PREMIAÇÃO TOTAL:*' : '🏆 *PREMIAÇÃO ATÉ AGORA:*');
-          if (m) lines.push(`• Megas: ${m}`);
-          if (qi) lines.push(`• Quinas: ${qi}`);
-          if (qa) lines.push(`• Quadras: ${qa}`);
-        } else {
-          lines.push(draw.complete ? '📊 Nenhum cartão premiado (4+ acertos).' : '📊 Nenhum cartão com 4+ acertos até agora.');
-        }
-
-        if (filter === 'todos') {
-          lines.push('');
-          lines.push('📌 *RESUMO POR GRUPO:*');
-          GROUPS.forEach(g => {
-            const gItems = subset.filter(x => x.ticket.group === g.id);
-            let gm = 0, gqi = 0, gqa = 0;
-            gItems.forEach(x => { gm += x.ev.megas; gqi += x.ev.quinas; gqa += x.ev.quadras; });
-            const status = (gm + gqi + gqa > 0)
-              ? `PREMIADO (${[[gm, 'Mega'], [gqi, 'Quina'], [gqa, 'Quadra']].map(([q, nome]) => q ? `${q} ${nome}${q > 1 ? 's' : ''}` : '').filter(Boolean).join(', ')})`
-              : (draw.complete ? 'sem prêmio' : 'aguardando');
-            lines.push(`• ${g.label} (${gItems.length} ${gItems.length === 1 ? 'cartão' : 'cartões'}): ${status}`);
-          });
-        }
-
-        const winners = subset.filter(x => x.ev.isAwarded);
-        if (winners.length > 0) {
-          lines.push('');
-          lines.push('✅ *CARTÕES CONTEMPLADOS:*');
-          winners.forEach(({ ticket, ev }) => {
-            const nums = ticket.numbers.map(n => ev.hitsSet.has(n) ? `*${pad2(n)}*` : pad2(n)).join(' ');
-            lines.push(`• ${ticket.label} (${ticket.numbers.length} dez.) — ${ev.hitsCount} acertos (${ev.prizeText}): ${nums}`);
-          });
-        } else if (subset.length > 0) {
-          const best = subset[0];
-          lines.push(`Melhor cartão: ${best.ticket.label} com ${best.ev.hitsCount} acerto(s).`);
-        }
-
-        const text = lines.join('\n');
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => {
-            showToast('Resumo copiado! Cole no WhatsApp.');
-          }).catch(() => fallbackCopyText(text));
-        } else {
-          fallbackCopyText(text);
-        }
-      }
-
-      function fallbackCopyText(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand('copy');
-          showToast('Resumo copiado! Cole no WhatsApp.');
-        } catch (e) {
-          showToast('Não foi possível copiar automaticamente.');
-        }
-        document.body.removeChild(ta);
-      }
-
-      // ---------- TAB 2: CADASTRAR (FOTO + IA + MANUAL) ----------
-      function syncGroupLockUI() {
-        document.querySelectorAll('#groupLockGrid .group-lock-btn').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.group === state.activeGroupLock);
-        });
-        const gLabel = groupMeta(state.activeGroupLock).label;
-        document.getElementById('btnConfirmReview').textContent = `✅ Confirmar e Salvar em ${gLabel}`;
-      }
-
-      function buildManualGrid() {
-        const grid = document.getElementById('manualNumGrid');
-        grid.innerHTML = '';
-        for (let n = 1; n <= 60; n++) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'num-cell';
-          btn.textContent = pad2(n);
-          btn.dataset.num = String(n);
-          btn.addEventListener('click', () => toggleManualNum(n));
-          grid.appendChild(btn);
-        }
-        refreshManualUI();
-      }
-
-      function toggleManualNum(n) {
-        if (manualSelected.includes(n)) {
-          manualSelected = manualSelected.filter(x => x !== n);
-        } else {
-          if (manualSelected.length >= MAX_DEZENAS) {
-            showToast(`Máximo de ${MAX_DEZENAS} dezenas por jogo.`);
-            return;
-          }
-          manualSelected.push(n);
-          manualSelected.sort((a, b) => a - b);
-        }
-        document.getElementById('manualQuickInput').value = manualSelected.map(pad2).join(' ');
-        refreshManualUI();
-      }
-
-      function refreshManualUI() {
-        const selSet = new Set(manualSelected);
-        document.querySelectorAll('#manualNumGrid .num-cell').forEach(cell => {
-          const n = parseInt(cell.dataset.num, 10);
-          cell.classList.toggle('selected', selSet.has(n));
-        });
-        const badge = document.getElementById('manualCountBadge');
-        badge.textContent = `${manualSelected.length} selecionado${manualSelected.length === 1 ? '' : 's'}`;
-        const check = validateNumbers(manualSelected);
-        badge.style.color = check.valid ? '#047857' : '#d97706';
-        const status = document.getElementById('manualStatus');
-        status.className = 'review-status ' + (check.valid ? 'ok' : 'err') + (manualSelected.length === 0 ? ' hidden' : '');
-        status.textContent = check.valid ? `✓ Jogo válido (${describeNumbers(check)})` : `⚠️ ${check.reason}`;
-      }
-
-      // Próximo nome livre no grupo (não repete depois de exclusões).
-      function nextTicketLabel(groupId, used) {
-        const prefix = groupMeta(groupId).label;
-        const inGroup = state.tickets.filter(t => t.group === groupId && !isDemoTicket(t));
-        const taken = new Set([...inGroup.map(t => t.label), ...(used || [])]);
-        let n = inGroup.length + 1;
-        while (taken.has(`${prefix} #${pad2(n)}`)) n++;
-        return `${prefix} #${pad2(n)}`;
-      }
-
-      function saveManualTicket() {
-        const check = validateNumbers(manualSelected);
-        if (!check.valid) {
-          showToast(check.reason);
-          return;
-        }
-        const rawLabel = document.getElementById('manualLabelInput').value.trim();
-        const label = rawLabel || nextTicketLabel(state.activeGroupLock);
-
-        const group = state.activeGroupLock;
-        if (!confirmUnusual([{ label, numbers: check.sorted }])) return;
-
-        const note = commit(() => {
-          dropDemo();
-          state.tickets.unshift({ id: newId(), label, group, numbers: check.sorted, createdAt: Date.now() });
-        });
-        if (note === null) return; // não gravou: mantém o que foi digitado
-        manualSelected = [];
-        document.getElementById('manualLabelInput').value = '';
-        document.getElementById('manualQuickInput').value = '';
-        refreshManualUI();
-        showToast(`Cartão "${label}" salvo em ${groupMeta(group).label}!${note}`);
-      }
-
-      // Image compression via Canvas
-      function compressImageFile(file, maxDim, quality) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error('Falha ao ler arquivo de imagem.'));
-          reader.onload = () => {
-            const img = new Image();
-            img.onerror = () => reject(new Error('Imagem inválida.'));
-            img.onload = () => {
-              let w = img.width;
-              let h = img.height;
-              if (w > maxDim || h > maxDim) {
-                if (w >= h) {
-                  h = Math.round((h * maxDim) / w);
-                  w = maxDim;
-                } else {
-                  w = Math.round((w * maxDim) / h);
-                  h = maxDim;
-                }
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = w;
-              canvas.height = h;
-              const ctx = canvas.getContext('2d');
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, w, h);
-              ctx.drawImage(img, 0, 0, w, h);
-              resolve(canvas.toDataURL('image/jpeg', quality));
-            };
-            img.src = reader.result;
-          };
-          reader.readAsDataURL(file);
-        });
-      }
-
-      function clearPhotoInputs() {
-        document.getElementById('cameraInput').value = '';
-        document.getElementById('galleryInput').value = '';
-      }
-
-      function closeReview() {
-        reviewSession = { thumbDataUrl: null, games: [] };
-        document.getElementById('reviewContainer').classList.add('hidden');
-        document.getElementById('reviewPhotoImg').removeAttribute('src');
-      }
-
-      function setScanning(on) {
-        document.getElementById('aiLoadingBox').classList.toggle('hidden', !on);
-        document.getElementById('btnTakePhoto').disabled = on;
-        document.getElementById('btnPickGallery').disabled = on;
-      }
-
-      // Renomeia os jogos em revisão que ainda têm nome automático (grupo pode ter mudado).
-      function relabelAutoGames() {
-        const used = reviewSession.games.filter(g => !g.auto).map(g => g.label);
-        reviewSession.games.forEach(g => {
-          if (!g.auto) return;
-          g.label = nextTicketLabel(state.activeGroupLock, used);
-          used.push(g.label);
-        });
-      }
-
-      async function handlePhotoSelected(file) {
-        clearPhotoInputs();
-        if (!file || currentScan) return;
-        if (reviewSession.games.some(g => g.raw.trim()) &&
-            !confirm('Há jogos em revisão ainda não salvos. Descartar e ler a nova foto?')) return;
-
-        closeReview();
-        const scan = { controller: new AbortController(), cancelled: false };
-        currentScan = scan;
-        setScanning(true);
-
-        try {
-          const aiDataUrl = await compressImageFile(file, 2048, 0.85);
-          const thumbDataUrl = await compressImageFile(file, 460, 0.65);
-
-          let games = [];
-          let noteText = '';
-          if (state.apiKey && state.apiKey.trim()) {
-            try {
-              games = await callGeminiVision(aiDataUrl, scan.controller);
-              const bad = games.filter(nums => !validateNumbers(nums).valid).length;
-              if (games.length > 0) {
-                noteText = `IA detectou ${games.length} jogo(s). Confira cada número olhando o recibo antes de salvar.` +
-                  (bad ? ` ${bad} em vermelho precisa(m) de correção.` : '');
-              } else {
-                noteText = 'A IA não encontrou jogos claros nesta foto. Digite as dezenas abaixo olhando a foto.';
-              }
-            } catch (apiErr) {
-              noteText = `Não foi possível ler automaticamente: ${apiErr.message} Você pode digitar as dezenas olhando a foto acima.`;
-            }
-          } else {
-            noteText = 'Chave API não configurada — digite os números olhando a foto acima ou configure a chave em Ajustes.';
-          }
-          if (scan.cancelled) return;
-
-          reviewSession = {
-            thumbDataUrl,
-            games: (games.length ? games : [[]]).map(nums => ({ label: '', auto: true, raw: nums.map(pad2).join(' ') }))
-          };
-          relabelAutoGames();
-          document.getElementById('reviewPhotoImg').src = aiDataUrl;
-          document.getElementById('reviewAiNote').textContent = noteText;
-          renderReviewGames();
-          document.getElementById('reviewContainer').classList.remove('hidden');
-        } catch (err) {
-          if (!scan.cancelled) showToast('Erro ao processar a foto: ' + err.message);
-        } finally {
-          if (currentScan === scan) {
-            currentScan = null;
-            setScanning(false);
-          }
-        }
-      }
-
-      function geminiErrorMessage(status, apiMsg) {
-        if (status === 400 && /api key/i.test(apiMsg)) return 'chave da API inválida (confira em Ajustes).';
-        if (status === 401 || status === 403) return 'chave sem permissão para a API do Gemini.';
-        if (status === 404) return 'nenhum modelo disponível para esta chave.';
-        if (status === 429) return 'limite de uso da chave atingido; tente mais tarde.';
-        if (status >= 500) return 'serviço do Google instável; tente de novo em instantes.';
-        return `erro HTTP ${status}${apiMsg ? ` (${apiMsg.slice(0, 90)})` : ''}.`;
-      }
-
-      // Chama o Gemini com limite de tempo; se o modelo não existir mais (404), tenta os outros.
-      async function geminiRequest(key, preferredModel, body, controller) {
-        const ctrl = controller || new AbortController();
-        let timedOut = false;
-        const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, GEMINI_TIMEOUT_MS);
-        const models = [preferredModel, ...GEMINI_MODELS.filter(m => m !== preferredModel)];
-        try {
-          for (let i = 0; i < models.length; i++) {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[i])}:generateContent`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-              body: JSON.stringify(body),
-              signal: ctrl.signal
-            });
-            if (res.ok) return { model: models[i], data: await res.json() };
-            if (res.status === 404 && i < models.length - 1) continue;
-            let apiMsg = '';
-            try { apiMsg = (await res.json()).error.message || ''; } catch (e) { /* sem detalhe */ }
-            const err = new Error(geminiErrorMessage(res.status, apiMsg));
-            err.friendly = true;
-            throw err;
-          }
-        } catch (err) {
-          if (timedOut) throw new Error('a IA demorou demais para responder.');
-          if (err.friendly) throw err;
-          throw new Error('sem conexão com o serviço do Google.');
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-
-      async function callGeminiVision(dataUrl, controller) {
-        const base64 = dataUrl.split(',')[1];
-        const prompt = [
-          'Você é um leitor especialista em comprovantes/recibos impressos da loteria Mega-Sena / Mega da Virada (Caixa Econômica Federal, Brasil).',
-          'Analise a imagem e extraia os jogos apostados. Cada jogo tem de 6 a 20 dezenas (números inteiros entre 1 e 60).',
-          'IGNORE completamente: número do concurso, data, hora, terminal, código de barras, autenticação, valor em reais, quantidade de cotas, telefone e cabeçalhos.',
-          'Se houver mais de um jogo (ex: Jogo A, B, C) no mesmo bilhete, retorne cada jogo separado na lista. Um jogo com muitas dezenas pode ocupar mais de uma linha.',
-          'NUNCA invente, corrija ou omita dezenas: se uma dezena estiver ilegível, coloque 0 na posição dela.',
-          'Retorne APENAS um JSON válido no formato exato: {"jogos": [[5, 14, 23, 38, 47, 56], [1, 12, 22, 31, 40, 50, 60]]}.',
-          'Se não houver nenhum jogo legível, retorne {"jogos": []}.'
-        ].join(' ');
-
-        const { model, data } = await geminiRequest(state.apiKey.trim(), state.apiModel, {
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: 'image/jpeg', data: base64 } }
-            ]
-          }],
-          generationConfig: { responseMimeType: 'application/json' }
-        }, controller);
-        if (model !== state.apiModel) {
-          state.apiModel = model;
-          saveOrWarn();
-          syncAjustesUI();
-        }
-
-        const parts = data?.candidates?.[0]?.content?.parts || [];
-        const text = parts.filter(p => !p.thought).map(p => p.text || '').join('');
-        let parsed;
-        try {
-          const jsonMatch = text.match(/\{[\s\S]*\}/);
-          parsed = JSON.parse(jsonMatch ? jsonMatch[0] : text);
-        } catch (e) {
-          throw new Error('a resposta da IA veio incompleta; tente outra foto.');
-        }
-
-        // Valor estranho vira 00 (inválido) para o usuário corrigir — nunca é descartado em silêncio.
-        return (Array.isArray(parsed.jogos) ? parsed.jogos : [])
-          .filter(arr => Array.isArray(arr) && arr.length > 0)
-          .map(arr => arr.map(x => {
-            const n = Number(x);
-            return Number.isInteger(n) && n > 0 && n <= 99 ? n : 0;
-          }));
-      }
-
-      function renderReviewGames() {
-        const container = document.getElementById('reviewGamesList');
-        container.innerHTML = '';
-
-        reviewSession.games.forEach((g, idx) => {
-          const parsed = parseNumberString(g.raw);
-          const check = validateNumbers(parsed);
-
-          const box = document.createElement('div');
-          box.className = 'review-game-box ' + (check.valid ? 'valid' : 'invalid');
-
-          const topRow = document.createElement('div');
-          topRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;';
-
-          const labelInput = document.createElement('input');
-          labelInput.type = 'text';
-          labelInput.className = 'text-input';
-          labelInput.style.marginBottom = '0';
-          labelInput.style.padding = '8px 10px';
-          labelInput.style.fontSize = '14px';
-          labelInput.value = g.label;
-          labelInput.placeholder = 'Nome do bilhete';
-          labelInput.addEventListener('input', (e) => {
-            g.label = e.target.value;
-            g.auto = false;
-          });
-
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'action-chip danger';
-          delBtn.textContent = 'Remover';
-          delBtn.addEventListener('click', () => {
-            reviewSession.games.splice(idx, 1);
-            relabelAutoGames();
-            renderReviewGames();
-          });
-
-          topRow.appendChild(labelInput);
-          if (reviewSession.games.length > 1) topRow.appendChild(delBtn);
-
-          const numsInput = document.createElement('input');
-          numsInput.type = 'text';
-          numsInput.inputMode = 'numeric';
-          numsInput.className = 'text-input';
-          numsInput.style.marginBottom = '4px';
-          numsInput.style.fontWeight = '800';
-          numsInput.style.letterSpacing = '1px';
-          numsInput.value = g.raw;
-          numsInput.placeholder = 'Ex: 05 14 23 38 47 56';
-
-          const statusEl = document.createElement('div');
-          statusEl.className = 'review-status ' + (check.valid ? 'ok' : 'err');
-          statusEl.textContent = check.valid
-            ? `✓ Jogo válido (${describeNumbers(check)}): ${check.sorted.map(pad2).join(' - ')}`
-            : `⚠️ ${check.reason}`;
-
-          numsInput.addEventListener('input', (e) => {
-            formatDezenasField(numsInput, e);
-            g.raw = numsInput.value;
-            const c = validateNumbers(parseNumberString(e.target.value));
-            box.className = 'review-game-box ' + (c.valid ? 'valid' : 'invalid');
-            statusEl.className = 'review-status ' + (c.valid ? 'ok' : 'err');
-            statusEl.textContent = c.valid
-              ? `✓ Jogo válido (${describeNumbers(c)}): ${c.sorted.map(pad2).join(' - ')}`
-              : `⚠️ ${c.reason}`;
-          });
-
-          box.appendChild(topRow);
-          box.appendChild(numsInput);
-          box.appendChild(statusEl);
-          container.appendChild(box);
-        });
-      }
-
-      function confirmReviewSave() {
-        if (reviewSession.games.length === 0) {
-          showToast('Adicione pelo menos um jogo para salvar.');
-          return;
-        }
-        const validated = [];
-        const used = [];
-        for (let i = 0; i < reviewSession.games.length; i++) {
-          const g = reviewSession.games[i];
-          const check = validateNumbers(parseNumberString(g.raw));
-          if (!check.valid) {
-            showToast(`Corrija o jogo "${g.label || (i + 1)}": ${check.reason}`);
-            return;
-          }
-          validated.push({
-            label: (g.label || '').trim() || nextTicketLabel(state.activeGroupLock, used),
-            numbers: check.sorted
-          });
-          used.push(validated[validated.length - 1].label);
-        }
-
-        if (!confirmUnusual(validated)) return;
-
-        const group = state.activeGroupLock;
-        const photo = state.saveThumbs ? reviewSession.thumbDataUrl : null;
-        const now = Date.now();
-        const note = commit(() => {
-          dropDemo();
-          const created = validated.map((item, idx) => {
-            const ticket = {
-              id: newId(),
-              label: item.label,
-              group,
-              numbers: item.numbers,
-              createdAt: now + (validated.length - idx)
-            };
-            if (photo) ticket.photo = photo;
-            return ticket;
-          });
-          state.tickets.unshift(...created);
-        });
-        if (note === null) return; // não gravou: a revisão continua aberta
-        closeReview();
-        showToast(`${validated.length} jogo(s) salvo(s) em ${groupMeta(group).label}!${note}`);
-      }
-
-      // ---------- TAB 3: CARTÕES ----------
-      function renderCartoes() {
-        const q = (document.getElementById('searchTicketsInput').value || '').trim().toLowerCase();
-        const filtered = state.tickets.filter(t => {
-          if (state.cartoesFilter !== 'todos' && t.group !== state.cartoesFilter) return false;
-          if (!q) return true;
-          if (t.label.toLowerCase().includes(q)) return true;
-          return /^[\d\s,.-]+$/.test(q) && parseNumberString(q).every(n => t.numbers.includes(n));
-        });
-
-        const sixCount = filtered.filter(t => t.numbers.length === 6).length;
-        const sevenCount = filtered.filter(t => t.numbers.length === 7).length;
-        const moreCount = filtered.length - sixCount - sevenCount;
-        document.getElementById('cartoesStatsLeft').textContent = `${filtered.length} ${filtered.length === 1 ? 'cartão' : 'cartões'}`;
-        document.getElementById('cartoesStatsRight').textContent = `${sixCount} de 6 dez. • ${sevenCount} de 7 dez.${moreCount ? ` • ${moreCount} de 8+` : ''}`;
-
-        const list = document.getElementById('cartoesList');
-        list.innerHTML = '';
-
-        if (filtered.length === 0) {
-          list.innerHTML = '<div class="card empty-state">Nenhum cartão encontrado com esse filtro.</div>';
-          return;
-        }
-
-        filtered.forEach(ticket => {
-          const gm = groupMeta(ticket.group);
-          const card = document.createElement('div');
-          card.className = 'ticket-card';
-
-          const ballsHtml = ticket.numbers.map(n => `<span class="ball">${pad2(n)}</span>`).join('');
-          card.innerHTML = `
-            <div class="ticket-head">
-              <div class="ticket-title-wrap">
-                <div class="ticket-name">${escapeHtml(ticket.label)}</div>
-                <div class="tags-row">
-                  <span class="tag tag-${gm.id}">${gm.emoji} ${gm.label}</span>
-                  <span class="tag tag-size${ticket.numbers.length >= 7 ? ' seven' : ''}">${ticket.numbers.length} dezenas</span>
-                </div>
-              </div>
-            </div>
-            <div class="balls-row">${ballsHtml}</div>
-            <div class="ticket-actions"></div>
-          `;
-
-          const actions = card.querySelector('.ticket-actions');
-
-          if (ticket.photo) {
-            const btnPhoto = document.createElement('button');
-            btnPhoto.type = 'button';
-            btnPhoto.className = 'action-chip';
-            btnPhoto.textContent = '📷 Ver Recibo';
-            btnPhoto.addEventListener('click', () => openPhotoModal(ticket));
-            actions.appendChild(btnPhoto);
-          }
-
-          const btnEdit = document.createElement('button');
-          btnEdit.type = 'button';
-          btnEdit.className = 'action-chip';
-          btnEdit.textContent = '✏️ Editar';
-          btnEdit.addEventListener('click', () => openEditModal(ticket));
-          actions.appendChild(btnEdit);
-
-          // Quick move group cycle
-          const otherGroups = GROUPS.filter(g => g.id !== ticket.group);
-          otherGroups.forEach(og => {
-            const btnMove = document.createElement('button');
-            btnMove.type = 'button';
-            btnMove.className = 'action-chip';
-            btnMove.textContent = `→ ${og.label}`;
-            btnMove.addEventListener('click', () => {
-              const note = commit(() => { ticket.group = og.id; });
-              if (note !== null) showToast(`Movido para ${og.label}.${note}`);
-            });
-            actions.appendChild(btnMove);
-          });
-
-          const btnDel = document.createElement('button');
-          btnDel.type = 'button';
-          btnDel.className = 'action-chip danger';
-          btnDel.textContent = '🗑️ Excluir';
-          btnDel.addEventListener('click', () => {
-            if (confirm(`Excluir o cartão "${ticket.label}"?`)) {
-              const note = commit(() => { state.tickets = state.tickets.filter(x => x !== ticket); });
-              if (note !== null) showToast('Cartão excluído.');
-            }
-          });
-          actions.appendChild(btnDel);
-
-          list.appendChild(card);
-        });
-      }
-
-      // ---------- MODALS ----------
-      function openModal(title, contentNode) {
-        document.getElementById('modalTitle').textContent = title;
-        const body = document.getElementById('modalBody');
-        body.innerHTML = '';
-        body.appendChild(contentNode);
-        document.getElementById('modalBackdrop').classList.add('open');
-      }
-
-      function closeModal() {
-        document.getElementById('modalBackdrop').classList.remove('open');
-      }
-
-      function openPhotoModal(ticket) {
-        const wrap = document.createElement('div');
-        const img = document.createElement('img');
-        img.src = ticket.photo;
-        img.alt = ticket.label;
-        img.style.cssText = 'width:100%;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:10px;';
-        const p = document.createElement('div');
-        p.style.cssText = 'font-weight:800;font-size:14px;text-align:center;color:#065f46;';
-        p.textContent = ticket.numbers.map(pad2).join(' - ');
-        wrap.appendChild(img);
-        wrap.appendChild(p);
-        openModal(ticket.label, wrap);
-      }
-
-      function openEditModal(ticket) {
-        const wrap = document.createElement('div');
-
-        const lbl1 = document.createElement('label');
-        lbl1.className = 'field-label';
-        lbl1.textContent = 'Nome do cartão';
-        const inpName = document.createElement('input');
-        inpName.type = 'text';
-        inpName.className = 'text-input';
-        inpName.value = ticket.label;
-
-        const lbl2 = document.createElement('label');
-        lbl2.className = 'field-label';
-        lbl2.textContent = 'Grupo';
-        const selGroup = document.createElement('select');
-        selGroup.className = 'text-input';
-        GROUPS.forEach(g => {
-          const opt = document.createElement('option');
-          opt.value = g.id;
-          opt.textContent = `${g.emoji} ${g.label}`;
-          if (g.id === ticket.group) opt.selected = true;
-          selGroup.appendChild(opt);
-        });
-
-        const lbl3 = document.createElement('label');
-        lbl3.className = 'field-label';
-        lbl3.textContent = 'Dezenas (6 a 20 números de 01 a 60)';
-        const inpNums = document.createElement('input');
-        inpNums.type = 'text';
-        inpNums.inputMode = 'numeric';
-        inpNums.className = 'text-input';
-        inpNums.value = ticket.numbers.map(pad2).join(' ');
-        inpNums.addEventListener('input', (e) => formatDezenasField(inpNums, e));
-
-        const btnSave = document.createElement('button');
-        btnSave.type = 'button';
-        btnSave.className = 'btn btn-primary';
-        btnSave.textContent = 'Salvar Alterações';
-        btnSave.addEventListener('click', () => {
-          const check = validateNumbers(parseNumberString(inpNums.value));
-          if (!check.valid) {
-            showToast(check.reason);
-            return;
-          }
-          const label = inpName.value.trim() || ticket.label;
-          const changed = check.sorted.join() !== ticket.numbers.join();
-          if (changed && !confirmUnusual([{ label, numbers: check.sorted }], ticket.id)) return;
-          const note = commit(() => {
-            if (changed && isDemoTicket(ticket)) ticket.id = newId(); // exemplo editado vira jogo do usuário
-            ticket.label = label;
-            ticket.group = selGroup.value;
-            ticket.numbers = check.sorted;
-          });
-          closeModal();
-          if (note !== null) showToast('Cartão atualizado!' + note);
-        });
-
-        wrap.appendChild(lbl1);
-        wrap.appendChild(inpName);
-        wrap.appendChild(lbl2);
-        wrap.appendChild(selGroup);
-        wrap.appendChild(lbl3);
-        wrap.appendChild(inpNums);
-        wrap.appendChild(btnSave);
-        openModal('Editar Cartão', wrap);
-      }
-
-      // ---------- TAB 4: AJUSTES & BACKUP ----------
-      function syncAjustesUI() {
-        document.getElementById('apiKeyInput').value = state.apiKey || '';
-        document.getElementById('apiModelSelect').value = state.apiModel;
-        document.getElementById('saveThumbsCheck').checked = state.saveThumbs !== false;
-        updateStorageIndicator();
-      }
-
-      async function testApiConnection() {
-        const key = document.getElementById('apiKeyInput').value.trim();
-        const model = document.getElementById('apiModelSelect').value;
-        if (!key) {
-          showToast('Cole sua chave da API do Gemini primeiro.');
-          return;
-        }
-        showToast('Testando conexão...', 60000);
-        const btn = document.getElementById('btnTestApiKey');
-        btn.disabled = true;
-        try {
-          const res = await geminiRequest(key, model, { contents: [{ parts: [{ text: 'Responda apenas OK' }] }] });
-          state.apiKey = key;
-          state.apiModel = res.model;
-          if (!saveOrWarn()) return;
-          renderGlobalChrome();
-          syncAjustesUI();
-          showToast(`✅ Conexão aprovada e chave salva (${res.model}).`);
-        } catch (err) {
-          showToast('Falha no teste: ' + err.message, 5000);
-        } finally {
-          btn.disabled = false;
-        }
-      }
-
-      function exportBackup() {
-        const payload = {
-          app: 'Mega Virada Conferidor',
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          drawn: state.drawn,
-          tickets: state.tickets.filter(t => !isDemoTicket(t))
-        };
-        if (payload.tickets.length === 0) {
-          showToast('Nenhum jogo real para exportar ainda.');
-          return;
-        }
-        const jsonStr = JSON.stringify(payload, null, 2);
-        const d = new Date();
-        const filename = `mega-virada-backup-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}.json`;
-        const blob = new Blob([jsonStr], { type: 'application/json' });
-
-        // Prefer native share sheet on iPhone if supported for files, else download
-        const file = new File([blob], filename, { type: 'application/json' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({
-            title: 'Backup Mega da Virada',
-            files: [file]
-          }).catch(err => { if (err.name !== 'AbortError') triggerDownload(blob, filename); });
-        } else {
-          triggerDownload(blob, filename);
-        }
-      }
-
-      function triggerDownload(blob, filename) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('Arquivo exportado!');
-      }
-
-      function handleImportBackup(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onerror = () => showToast('Erro ao importar: não foi possível ler o arquivo.');
-        reader.onload = () => {
-          try {
-            let parsed;
-            try { parsed = JSON.parse(reader.result); } catch (e) { throw new Error('o arquivo não é um backup .json válido.'); }
-            if (!parsed || !Array.isArray(parsed.tickets)) throw new Error('formato de backup inválido.');
-            const clean = parsed.tickets.map(sanitizeTicket);
-            const invalid = clean.filter(t => !t).length;
-            const tickets = clean.filter(t => t && !isDemoTicket(t));
-            if (tickets.length === 0) throw new Error('nenhum jogo válido encontrado no arquivo.');
-            openImportModal(tickets, invalid, sanitizeDrawn(parsed.drawn));
-          } catch (err) {
-            showToast('Erro ao importar: ' + err.message, 5000);
-          }
-        };
-        reader.readAsText(file);
-      }
-
-      function openImportModal(tickets, invalid, drawn) {
-        const contentKey = t => [t.group, t.label, t.numbers.join(' ')].join('|');
-        const current = state.tickets.filter(t => !isDemoTicket(t));
-        const ids = new Set(current.map(t => t.id));
-        const keys = new Set(current.map(contentKey));
-        const fresh = tickets.filter(t => !ids.has(t.id) && !keys.has(contentKey(t)));
-
-        const wrap = document.createElement('div');
-        const info = document.createElement('div');
-        info.className = 'muted-note';
-        info.style.marginBottom = '12px';
-        info.textContent = `O backup tem ${tickets.length} jogo(s); ${fresh.length} ainda não está(ão) neste aparelho, que tem ${current.length}.` +
-          (invalid ? ` ⚠️ ${invalid} registro(s) inválido(s) no arquivo serão ignorados.` : '');
-        wrap.appendChild(info);
-
-        const addBtn = (text, cls, onClick) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'btn ' + cls;
-          b.style.marginBottom = '8px';
-          b.textContent = text;
-          b.addEventListener('click', onClick);
-          wrap.appendChild(b);
-          return b;
-        };
-
-        const btnMerge = addBtn(`Juntar (adicionar ${fresh.length} novo(s))`, 'btn-primary', () => {
-          const note = commit(() => { dropDemo(); state.tickets.push(...fresh); });
-          closeModal();
-          if (note !== null) showToast(`${fresh.length} jogo(s) adicionado(s)!${note}`);
-        });
-        btnMerge.disabled = fresh.length === 0;
-
-        addBtn(`Substituir tudo pelo backup (${tickets.length})`, 'btn-danger', () => {
-          if (current.length && !confirm(`Isso apaga os ${current.length} jogo(s) deste aparelho e deixa só os ${tickets.length} do backup. Continuar?`)) return;
-          const note = commit(() => {
-            dropDemo();
-            state.tickets = tickets;
-            if (drawn) state.drawn = drawn;
-          });
-          closeModal();
-          if (note !== null) showToast(`Backup restaurado (${tickets.length} jogos)!${note}`);
-        });
-
-        addBtn('Cancelar', 'btn-secondary', closeModal);
-        openModal('Importar Backup', wrap);
-      }
-
-      // ---------- Navigation & Wiring ----------
-      function switchTab(tabName) {
-        document.querySelectorAll('.tab-view').forEach(v => {
-          v.classList.toggle('active', v.id === `tab-${tabName}`);
-        });
-        document.querySelectorAll('.bottom-nav .nav-item').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.tab === tabName);
-        });
-        window.scrollTo({ top: 0, behavior: 'instant' });
-      }
-
-      function renderAll() {
-        renderGlobalChrome();
-        renderConferirResults();
-        renderCartoes();
-        syncGroupLockUI();
-        syncAjustesUI();
-      }
-
-      function initEvents() {
-        // Bottom Nav
-        document.querySelectorAll('.bottom-nav .nav-item').forEach(btn => {
-          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-        });
-
-        // Reset Demo
-        document.getElementById('btnResetDemo').addEventListener('click', () => {
-          const note = commit(dropDemo);
-          if (note !== null) {
-            showToast(state.tickets.length
-              ? `Exemplos removidos. Seus ${state.tickets.length} jogo(s) foram mantidos.`
-              : 'Exemplos removidos! Pronto para seus jogos reais.');
-          }
-        });
-
-        // Clear Draw
-        document.getElementById('btnClearDraw').addEventListener('click', () => {
-          state.drawn = [...EMPTY_DRAWN];
-          saveOrWarn();
-          buildDrawInputs();
-          renderConferirResults();
-        });
-
-        // Conferir Filter Bar
-        document.querySelectorAll('#conferirFilterBar .filter-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.conferirFilter = btn.dataset.filter;
-            syncFilterButtons('#conferirFilterBar', state.conferirFilter);
-            renderConferirResults();
-          });
-        });
-
-        // WhatsApp Summary
-        document.getElementById('btnCopyWhatsapp').addEventListener('click', copyWhatsappSummary);
-
-        // Group Lock
-        document.querySelectorAll('#groupLockGrid .group-lock-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.activeGroupLock = btn.dataset.group;
-            saveOrWarn();
-            syncGroupLockUI();
-            if (reviewSession.games.length) {
-              relabelAutoGames();
-              renderReviewGames();
-            }
-          });
-        });
-
-        // Photo vs Manual Toggle
-        document.getElementById('modePhotoBtn').addEventListener('click', () => {
-          document.getElementById('modePhotoBtn').classList.add('active');
-          document.getElementById('modeManualBtn').classList.remove('active');
-          document.getElementById('photoModeArea').classList.remove('hidden');
-          document.getElementById('manualModeArea').classList.add('hidden');
-        });
-        document.getElementById('modeManualBtn').addEventListener('click', () => {
-          document.getElementById('modeManualBtn').classList.add('active');
-          document.getElementById('modePhotoBtn').classList.remove('active');
-          document.getElementById('manualModeArea').classList.remove('hidden');
-          document.getElementById('photoModeArea').classList.add('hidden');
-        });
-
-        document.getElementById('btnGoAjustes').addEventListener('click', () => switchTab('ajustes'));
-
-        // Camera & Gallery
-        document.getElementById('btnTakePhoto').addEventListener('click', () => document.getElementById('cameraInput').click());
-        document.getElementById('btnPickGallery').addEventListener('click', () => document.getElementById('galleryInput').click());
-        document.getElementById('cameraInput').addEventListener('change', (e) => handlePhotoSelected(e.target.files[0]));
-        document.getElementById('galleryInput').addEventListener('change', (e) => handlePhotoSelected(e.target.files[0]));
-
-        // Review Controls
-        document.getElementById('btnCancelReview').addEventListener('click', () => {
-          closeReview();
-        });
-        document.getElementById('btnCancelScan').addEventListener('click', () => {
-          if (!currentScan) return;
-          currentScan.cancelled = true;
-          currentScan.controller.abort();
-          currentScan = null;
-          setScanning(false);
-          showToast('Leitura cancelada.');
-        });
-        document.getElementById('btnAddReviewGame').addEventListener('click', () => {
-          reviewSession.games.push({ label: '', auto: true, raw: '' });
-          relabelAutoGames();
-          renderReviewGames();
-        });
-        document.getElementById('btnConfirmReview').addEventListener('click', confirmReviewSave);
-
-        // Manual Controls
-        document.getElementById('manualQuickInput').addEventListener('input', (e) => {
-          formatDezenasField(e.target, e);
-          manualSelected = parseNumberString(e.target.value); // sem filtrar: erros aparecem para o usuário
-          refreshManualUI();
-        });
-        document.getElementById('btnClearManual').addEventListener('click', () => {
-          manualSelected = [];
-          document.getElementById('manualLabelInput').value = '';
-          document.getElementById('manualQuickInput').value = '';
-          refreshManualUI();
-        });
-        document.getElementById('btnSaveManual').addEventListener('click', saveManualTicket);
-
-        // Cartoes Filter & Search
-        document.querySelectorAll('#cartoesFilterBar .filter-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.cartoesFilter = btn.dataset.filter;
-            syncFilterButtons('#cartoesFilterBar', state.cartoesFilter);
-            renderCartoes();
-          });
-        });
-        document.getElementById('searchTicketsInput').addEventListener('input', renderCartoes);
-
-        // Ajustes
-        document.getElementById('btnSaveApiKey').addEventListener('click', () => {
-          state.apiKey = document.getElementById('apiKeyInput').value.trim();
-          state.apiModel = document.getElementById('apiModelSelect').value;
-          if (!saveOrWarn()) return;
-          renderGlobalChrome();
-          showToast('Configurações da API salvas!');
-        });
-        document.getElementById('btnTestApiKey').addEventListener('click', testApiConnection);
-        document.getElementById('saveThumbsCheck').addEventListener('change', (e) => {
-          state.saveThumbs = e.target.checked;
-          saveOrWarn();
-        });
-        document.getElementById('btnExportBackup').addEventListener('click', exportBackup);
-        document.getElementById('btnImportBackup').addEventListener('click', () => document.getElementById('importFileInput').click());
-        document.getElementById('importFileInput').addEventListener('change', (e) => {
-          handleImportBackup(e.target.files[0]);
-          e.target.value = '';
-        });
-
-        document.getElementById('btnLoadDemoAgain').addEventListener('click', () => {
-          const real = state.tickets.filter(t => !isDemoTicket(t)).length;
-          if (real > 0) {
-            alert(`Você tem ${real} jogo(s) real(is) cadastrado(s). Para não misturar nem apagar, os exemplos só podem ser carregados com a lista vazia.`);
-            return;
-          }
-          const note = commit(() => {
-            state.tickets = createDemoTickets();
-            state.drawn = [...DEMO_DRAWN];
-          });
-          if (note !== null) showToast('Exemplos carregados!');
-        });
-
-        document.getElementById('btnWipeAll').addEventListener('click', () => {
-          if (confirm('Tem certeza que deseja apagar TODOS os cartões salvos?')) {
-            if (confirm('Confirme novamente: esta ação não pode ser desfeita (faça backup antes se precisar).')) {
-              const note = commit(() => {
-                state.tickets = [];
-                state.drawn = [...EMPTY_DRAWN];
-              });
-              if (note !== null) showToast('Todos os cartões foram apagados.');
-            }
-          }
-        });
-
-        document.getElementById('btnDownloadRecovery').addEventListener('click', () => {
-          triggerDownload(new Blob([recoveryRaw], { type: 'application/json' }), 'mega-virada-dados-danificados.json');
-        });
-        document.getElementById('btnDiscardRecovery').addEventListener('click', () => {
-          if (!confirm('Descartar a cópia dos dados danificados? Baixe antes, se ainda não baixou.')) return;
-          try { localStorage.removeItem(RECOVERY_KEY); } catch (e) { /* nada a remover */ }
-          recoveryRaw = null;
-          persistBlocked = false;
-          saveOrWarn();
-          renderAll();
-        });
-
-        // Modal close
-        document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
-        document.getElementById('modalBackdrop').addEventListener('click', (e) => {
-          if (e.target.id === 'modalBackdrop') closeModal();
-        });
-      }
-
-      // Bootstrap
-      loadState();
-      buildDrawInputs();
-      buildManualGrid();
-      initEvents();
-      syncFilterButtons('#conferirFilterBar', state.conferirFilter);
-      syncFilterButtons('#cartoesFilterBar', state.cartoesFilter);
-      renderAll();
-
-      // Pede ao navegador para não limpar os dados e deixa o app disponível sem internet.
-      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-      if ('serviceWorker' in navigator && window.isSecureContext) {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      }
-    })();
-  </script>
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+    <div class="viewer-bar">
+      <h2 id="viewerTitle">Recibo</h2>
+      <button id="viewerMinus" type="button" aria-label="Diminuir">−</button>
+      <span id="viewerZoomLabel" role="status">100%</span>
+      <button id="viewerPlus" type="button" aria-label="Aumentar">+</button>
+      <button id="viewerClose" type="button" aria-label="Fechar">×</button>
+    </div>
+    <div class="viewer-stage" id="viewerStage"><img id="viewerImg" alt="" draggable="false" /></div>
+    <div class="viewer-lines" id="viewerLines" tabindex="0" role="group" aria-label="Dezenas lidas"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "name": "Mega Virada • Conferidor",
   "short_name": "Mega Virada",
-  "description": "Leitor e conferidor de bilhetes da Mega da Virada (6 a 20 dezenas) por grupo: Pessoal, Família e Trabalho.",
+  "description": "Leitor e conferidor de bilhetes da Mega da Virada (6 a 20 dezenas) por grupo e por concurso, com controle de bolão.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#065f46",
