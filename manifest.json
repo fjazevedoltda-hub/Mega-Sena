@@ -1,0 +1,23 @@
+{
+  "name": "Mega Virada • Conferidor",
+  "short_name": "Mega Virada",
+  "description": "Leitor e conferidor de bilhetes da Mega da Virada (6 a 20 dezenas) por grupo: Pessoal, Família e Trabalho.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#065f46",
+  "theme_color": "#065f46",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
