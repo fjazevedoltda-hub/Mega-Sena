@@ -108,17 +108,19 @@
       </section>
 
       <!-- CADASTRAR -->
-      <section class="tab-view" id="tab-cadastrar" aria-label="Cadastrar">
+      <section class="tab-view" id="tab-cadastrar" aria-label="Novo jogo">
+        <div class="tab-intro">
+          <h2>Adicionar jogos apostados</h2>
+          <p id="addIntro"></p>
+        </div>
         <div class="card">
-          <div class="section-title">
-            <h2>1. Grupo dos jogos</h2>
-            <span class="hint">Fixo até você trocar</span>
-          </div>
+          <div class="section-title"><h3>1. De qual grupo são os jogos?</h3></div>
           <div class="group-lock-grid" id="groupLockGrid" role="group" aria-label="Grupo dos jogos"></div>
 
-          <div class="sub-tabs" role="group" aria-label="Forma de cadastro">
-            <button class="sub-tab-btn" id="modePhotoBtn" type="button">📷 Ler por Foto (IA)</button>
-            <button class="sub-tab-btn" id="modeManualBtn" type="button">⌨️ Digitar Manual</button>
+          <div class="section-title"><h3>2. Como quer adicionar?</h3></div>
+          <div class="sub-tabs" role="group" aria-label="Forma de adicionar">
+            <button class="sub-tab-btn" id="modePhotoBtn" type="button">📷 Foto do recibo</button>
+            <button class="sub-tab-btn" id="modeManualBtn" type="button">⌨️ Digitar números</button>
           </div>
 
           <div id="photoModeArea">
@@ -134,7 +136,7 @@
               <button class="btn btn-secondary" id="btnPickGallery" type="button">🖼️ Galeria</button>
             </div>
             <div class="muted-note">
-              Dica: fotografe o <strong>recibo impresso da lotérica</strong> bem iluminado e de frente. O app reconhece múltiplos jogos no mesmo bilhete e abre a revisão antes de salvar.
+              Fotografe o <strong>recibo impresso da lotérica</strong>, de frente e com boa luz. A IA lê todos os jogos do recibo e você confere antes de salvar.
             </div>
 
             <div id="aiLoadingBox" class="loading hidden" role="status">
@@ -145,7 +147,7 @@
 
             <div id="reviewContainer" class="review hidden">
               <div class="section-title">
-                <h2 id="reviewTitle" tabindex="-1">2. Revisão obrigatória</h2>
+                <h3 id="reviewTitle" tabindex="-1">3. Confira e salve</h3>
                 <button class="link-btn danger" id="btnCancelReview" type="button">Descartar</button>
               </div>
               <button class="preview-img-wrap" id="reviewPhotoBtn" type="button">
@@ -167,7 +169,7 @@
             <input type="text" id="manualQuickInput" class="text-input nums" inputmode="numeric" placeholder="Ex: 05 14 23 38 47 59" autocomplete="off" aria-describedby="manualStatus" />
             <div id="manualStatus" class="review-status hidden" role="status"></div>
             <div class="section-title">
-              <h2>Ou toque nos números</h2>
+              <h3>Ou toque nos números</h3>
               <span id="manualCountBadge">0 selecionados</span>
             </div>
             <div class="num-grid" id="manualNumGrid" role="group" aria-label="Números de 1 a 60"></div>
@@ -245,7 +247,7 @@
             <p><strong>Custo:</strong> há um plano gratuito com limite de uso. Não é preciso ativar cobrança nem informar cartão.</p>
             <p><strong>Segurança:</strong> a chave é pessoal, como uma senha. Não envie a ninguém e não publique no GitHub.</p>
             <p><strong>Privacidade:</strong> a foto é enviada ao Google para leitura. Evite que CPF ou outros dados pessoais apareçam nela.</p>
-            <p><strong>Não funcionou?</strong> Copie a chave de novo, sem espaços, ou crie outra. "Limite atingido" significa esperar e tentar mais tarde. Sem a chave, use Digitar Manual.</p>
+            <p><strong>Não funcionou?</strong> Copie a chave de novo, sem espaços, ou crie outra. "Limite atingido" significa esperar e tentar mais tarde. Sem a chave, use Digitar números.</p>
           </details>
           <label class="field-label" for="apiKeyInput">Sua chave da API do Gemini</label>
           <input type="password" id="apiKeyInput" class="text-input" placeholder="Cole aqui (AQ... ou AIza...)" autocomplete="off" autocapitalize="off" spellcheck="false" />
@@ -310,7 +312,7 @@
 
     <nav class="bottom-nav" aria-label="Principal">
       <button class="nav-item active" data-tab="conferir" type="button" aria-current="page"><span class="nav-icon" aria-hidden="true">🏆</span><span>Conferir</span></button>
-      <button class="nav-item" data-tab="cadastrar" type="button"><span class="nav-icon" aria-hidden="true">📷</span><span>Cadastrar</span></button>
+      <button class="nav-item" data-tab="cadastrar" type="button"><span class="nav-icon" aria-hidden="true">➕</span><span>Novo jogo</span></button>
       <button class="nav-item" data-tab="cartoes" type="button"><span class="nav-icon" aria-hidden="true">🎟️</span><span>Cartões</span></button>
       <button class="nav-item" data-tab="bolao" type="button"><span class="nav-icon" aria-hidden="true">👥</span><span>Bolão</span></button>
       <button class="nav-item" data-tab="ajustes" type="button"><span class="nav-icon" aria-hidden="true">⚙️</span><span>Ajustes</span></button>

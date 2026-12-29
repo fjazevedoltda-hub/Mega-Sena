@@ -916,7 +916,7 @@ body {
 
 /* ---------- Versão 3 ---------- */
 h1, h2, h3, ul, ol, dl, dd, p { margin: 0; padding: 0; }
-h2 { font: inherit; }
+h2, h3 { font: inherit; }
 ul { list-style: none; }
 button { font-family: inherit; }
 [hidden], .hidden { display: none !important; }
@@ -1048,6 +1048,10 @@ button { font-family: inherit; }
 .viewer-line.bad strong { color: #fca5a5; }
 .viewer :focus-visible { outline-color: #fde68a; }
 
+#tab-cadastrar h3 { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.tab-intro { margin: 2px 2px 12px; }
+.tab-intro h2 { font-size: 20px; font-weight: 800; }
+.tab-intro p { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--muted); }
 #manualStatus { margin: 0 0 12px; }
 #modalBody p { margin-bottom: 12px; }
 #reviewAiNote { margin-bottom: 10px; }

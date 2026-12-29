@@ -1,5 +1,5 @@
 // Aba Bolão: participantes, cotas, pagamentos e rateio do prêmio por grupo.
-import { poolSummary, formatMoney, parseMoney, prizeParts } from './calc.js';
+import { poolSummary, missingPrizes, formatMoney, parseMoney, prizeParts } from './calc.js';
 import { newId, isDemoTicket } from './dados.js';
 import { $, el, button, field, openModal, closeLayer, showToast, copyText, plural } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, contestTitle } from './nucleo.js';
@@ -31,14 +31,14 @@ function current() {
   return { c, pool, tickets, sum: poolSummary(pool, tickets.map(t => t.numbers), c.drawn, c.prizes) };
 }
 
-function prizeLine({ sum, tickets }) {
+function prizeLine({ c, sum, tickets }, forSharing = false) {
   if (!tickets.length) return 'Este grupo ainda não tem jogos neste concurso.';
   if (!sum.drawComplete) return 'O rateio aparece quando as 6 dezenas sorteadas estiverem preenchidas.';
   if (!sum.hasPrize) return 'Nenhum prêmio neste concurso.';
   const parts = prizeParts(sum.won).join(' + ');
-  return sum.prizeCents == null
-    ? `🏆 ${parts}. Falta o valor do prêmio: preencha em Conferir.`
-    : `🏆 ${parts}: ${formatMoney(sum.prizeCents)}`;
+  if (sum.prizeCents != null) return `🏆 ${parts}: ${formatMoney(sum.prizeCents)}`;
+  return forSharing ? `🏆 ${parts}. Valor a confirmar.`
+    : `🏆 ${parts}. Falta o valor ${missingPrizes(sum.won, c.prizes)}: preencha em Conferir.`;
 }
 
 function render() {
@@ -113,7 +113,7 @@ function copyPool() {
     `🎟️ ${plural(tickets.length, 'cartão', 'cartões')} • Total ${formatMoney(sum.costCents)}`,
     `👥 ${plural(sum.rows.length, 'pessoa', 'pessoas')} • ${quotasText(sum.quotas)}`, ''];
   const withPrize = sum.drawComplete && sum.prizeCents;
-  if (sum.drawComplete) lines.push(prizeLine(data).replace(' Falta o valor do prêmio: preencha em Conferir.', ' Valor a confirmar.'), '');
+  if (sum.drawComplete) lines.push(prizeLine(data, true), '');
   sum.rows.forEach(r => lines.push(`${r.paid ? '✅' : '⏳'} ${r.name} — ${quotasText(r.quotas)}, ${formatMoney(r.owesCents)}${r.paid ? ' (pago)' : ' (a pagar)'}${withPrize ? ` → recebe *${formatMoney(r.shareCents)}*` : ''}`));
   copyText(lines.join('\n'), 'Resumo do bolão copiado! Cole no WhatsApp.');
 }

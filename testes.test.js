@@ -56,6 +56,13 @@ test('dinheiro: leitura e escrita', () => {
   assert.equal(calc.formatMoney(1531703635), 'R$ 15.317.036,35');
   assert.equal(calc.formatMoney(5), 'R$ 0,05');
 });
+test('aviso diz qual valor de prêmio falta', () => {
+  const won = { megas: 1, quinas: 6, quadras: 0 };
+  assert.equal(calc.missingPrizes(won, { 6: 100, 5: null, 4: null }), 'da Quina');
+  assert.equal(calc.missingPrizes(won, { 6: null, 5: null, 4: null }), 'da Sena e da Quina');
+  assert.equal(calc.missingPrizes({ megas: 1, quinas: 1, quadras: 1 }, { 6: null, 5: null, 4: null }), 'da Sena, da Quina e da Quadra');
+  assert.equal(calc.missingPrizes(won, { 6: 100, 5: 0, 4: null }), '');
+});
 test('rateio nunca perde nem cria centavos', () => {
   assert.deepEqual(calc.splitCents(100, [1, 1, 1]), [34, 33, 33]);
   assert.deepEqual(calc.splitCents(100, [0, 0]), [0, 0]);

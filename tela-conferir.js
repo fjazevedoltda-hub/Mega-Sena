@@ -32,10 +32,12 @@ export function initConferir() {
 
   $('btnClearDraw').addEventListener('click', () => {
     const c = store.contest();
-    clearedByUser.add(c.id);
-    Object.assign(c, { drawn: [...EMPTY_DRAWN], source: '' });
+    if (!c.drawn.some(Boolean) && !Object.values(c.prizes).some(v => v != null)) return;
+    if (drawHappened(c)) clearedByUser.add(c.id); // limpar um teste antes do sorteio não pausa a busca
+    Object.assign(c, { drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '' });
     saveOrWarn();
     render();
+    showToast('Dezenas e valores dos prêmios apagados.');
   });
   $('btnFetchResult').addEventListener('click', () => search(true));
   [6, 5, 4].forEach(f => {
@@ -70,13 +72,15 @@ function setDigit(i, v) {
 }
 
 // ---------- Busca do resultado ----------
+const drawHappened = c => !c.date || Date.now() >= new Date(`${c.date}T11:00:00`).getTime();
+
 // Automática: só com o sorteio vazio e depois da data; nunca sobrescreve o que foi digitado.
 export async function search(manual) {
   const c = store.contest();
   const isEmpty = () => !c.drawn.some(Boolean);
   if (!manual) {
     if (!c.number || !c.date || !isEmpty() || clearedByUser.has(c.id) || !navigator.onLine) return;
-    if (Date.now() < new Date(`${c.date}T11:00:00`).getTime()) return;
+    if (!drawHappened(c)) return;
     if (Date.now() - (lastAuto.get(c.id) || 0) < 180000) return;
     lastAuto.set(c.id, Date.now());
   } else if (!c.number) {
@@ -99,6 +103,7 @@ export async function search(manual) {
         !confirm(`Resultado encontrado: ${r.drawn.join(' ')}\n\nTrocar as dezenas que estão na tela?`)) return;
     const note = commit(s => {
       if (isDemo) dropDemo(s);
+      if (!same) c.prizes = { 6: null, 5: null, 4: null }; // valores antigos eram de outras dezenas
       c.drawn = [...r.drawn];
       [6, 5, 4].forEach(f => { if (r.prizes[f] != null) c.prizes[f] = r.prizes[f]; });
       if (r.date) c.date = r.date;
@@ -204,7 +209,7 @@ function render() {
 
 function emptyRanking() {
   const d = el('div', { className: 'card empty-state' });
-  d.innerHTML = 'Nenhum cartão cadastrado neste grupo.<br>Use a aba <strong>Cadastrar</strong> para adicionar seus jogos.';
+  d.innerHTML = 'Nenhum jogo neste grupo ainda.<br>Toque em <strong>Novo jogo</strong> para adicionar.';
   return d;
 }
 

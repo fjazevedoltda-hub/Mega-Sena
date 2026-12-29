@@ -89,6 +89,13 @@ export function sumPrizes(list) {
   }), { megas: 0, quinas: 0, quadras: 0 });
 }
 
+// Faixas premiadas cujo valor ainda não foi informado, ex.: "da Quina e da Quadra".
+export function missingPrizes({ megas, quinas, quadras }, prizes) {
+  return [[megas, 6, 'da Sena'], [quinas, 5, 'da Quina'], [quadras, 4, 'da Quadra']]
+    .filter(([qtd, faixa]) => qtd > 0 && prizes[faixa] == null)
+    .map(x => x[2]).join(', ').replace(/, ([^,]*)$/, ' e $1');
+}
+
 // Valor em centavos; null quando falta o valor de alguma faixa premiada.
 export function prizeValue({ megas, quinas, quadras }, prizes) {
   let total = 0;

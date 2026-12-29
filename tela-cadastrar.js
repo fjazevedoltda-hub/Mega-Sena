@@ -1,4 +1,4 @@
-// Aba Cadastrar: leitura por foto com revisão obrigatória e digitação manual.
+// Aba Novo jogo: leitura por foto com revisão obrigatória e digitação manual.
 import { MAX_DEZENAS, pad2, parseNumberString, validateNumbers, describeNumbers } from './calc.js';
 import { newId, dropDemo } from './dados.js';
 import { $, el, button, showToast, syncChoice, formatDezenasField } from './ui.js';
@@ -72,6 +72,8 @@ export function initCadastrar() {
 }
 
 function render() {
+  const c = store.contest();
+  $('addIntro').textContent = `Registre aqui os jogos que você já apostou. Eles ficam no ${c.number ? `concurso ${c.number}` : 'concurso aberto'}, e a aba Conferir mostra os acertos depois do sorteio.`;
   $('groupLockGrid').replaceChildren(...state.groups.map(g => {
     const on = g.id === state.activeGroupLock;
     const b = button('', `group-lock-btn${on ? ` active cor-${g.color}` : ''}`, () => {
