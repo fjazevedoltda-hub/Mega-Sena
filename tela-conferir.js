@@ -1,5 +1,5 @@
 // Aba Conferir: dezenas sorteadas, busca do resultado, placar e ranking.
-import { pad2, getDrawStatus, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
+import { pad2, getDrawStatus, drawHappened, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
 import { EMPTY_DRAWN, isDemoTicket, dropDemo } from './dados.js';
 import { $, el, button, escapeHtml, showToast, renderFilterBar, copyText, formatDate, plural } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, onContestChange, hasPhoto, contestTitle } from './nucleo.js';
@@ -72,8 +72,6 @@ function setDigit(i, v) {
 }
 
 // ---------- Busca do resultado ----------
-const drawHappened = c => !c.date || Date.now() >= new Date(`${c.date}T11:00:00`).getTime();
-
 // Automática: só com o sorteio vazio e depois da data; nunca sobrescreve o que foi digitado.
 export async function search(manual) {
   const c = store.contest();

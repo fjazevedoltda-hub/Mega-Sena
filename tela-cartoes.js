@@ -1,13 +1,46 @@
 // Aba Cartões: busca, edição, troca de grupo, recibo e exclusão.
-import { pad2, parseNumberString, validateNumbers } from './calc.js';
+import { pad2, drawHappened, parseNumberString, validateNumbers } from './calc.js';
 import { newId, isDemoTicket } from './dados.js';
-import { $, el, button, field, escapeHtml, openModal, closeLayer, showToast, formatDezenasField, renderFilterBar, plural } from './ui.js';
+import { $, el, button, field, escapeHtml, openModal, closeLayer, showToast, formatDezenasField, renderFilterBar, plural, formatDate } from './ui.js';
 import { state, store, commit, saveOrWarn, confirmUnusual, onRender, hasPhoto, loadPhoto, cleanPhotos, contestTitle } from './nucleo.js';
 import { openViewer } from './visor.js';
+import { buildReport } from './relatorio.js';
+import { deliver } from './arquivos.js';
 
 export function initCartoes() {
   $('searchTicketsInput').addEventListener('input', render);
+  $('btnPdf').addEventListener('click', openPdf);
   onRender(render);
+}
+
+// ---------- PDF por grupo ----------
+function openPdf() {
+  const c = store.contest();
+  const sections = state.groups.map(g => ({
+    id: g.id, label: g.label,
+    tickets: store.contestTickets().filter(t => t.group === g.id && !isDemoTicket(t)).sort((a, b) => a.createdAt - b.createdAt)
+  })).filter(x => x.tickets.length);
+  if (!sections.length) { showToast('Nenhum jogo seu neste concurso para gerar o PDF.'); return; }
+
+  const total = sections.reduce((a, x) => a + x.tickets.length, 0);
+  const wrap = el('div');
+  wrap.append(el('p', { className: 'muted-note', textContent: `Jogos de ${contestTitle(c)}. Cada grupo começa em uma página nova.` }));
+  const pick = field('Quais jogos?', el('select', { className: 'text-input' },
+    el('option', { value: 'todos', textContent: `Todos os grupos (${plural(total, 'cartão', 'cartões')})` }),
+    ...sections.map(x => el('option', { value: x.id, textContent: `Só ${x.label} (${plural(x.tickets.length, 'cartão', 'cartões')})`, selected: x.id === state.cartoesFilter }))), wrap);
+  wrap.append(button('Gerar PDF', 'btn btn-primary', () => {
+    const chosen = pick.value === 'todos' ? sections : sections.filter(x => x.id === pick.value);
+    closeLayer();
+    const bytes = buildReport({
+      contestTitle: contestTitle(c), dateText: formatDate(c.date), sections: chosen,
+      drawn: drawHappened(c) ? c.drawn : null, // dezenas de teste não entram antes do sorteio
+      generatedAt: new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+    });
+    const slug = s => s.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, ' ').trim().toLowerCase().replace(/ /g, '-');
+    const name = ['jogos', c.number && `concurso-${c.number}`, slug(pick.value === 'todos' ? 'todos os grupos' : chosen[0].label)].filter(Boolean).join('-');
+    deliver(new File([bytes], `${name}.pdf`, { type: 'application/pdf' }), () => showToast('PDF pronto!'));
+  }));
+  openModal('PDF dos jogos', wrap);
 }
 
 export async function showTicketPhoto(t) {

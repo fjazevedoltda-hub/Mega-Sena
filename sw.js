@@ -1,12 +1,12 @@
 // Guarda o app inteiro no aparelho (abre sem internet) e prepara as atualizações.
 // A cada publicação, mude VERSION aqui e APP_VERSION em dados.js para o mesmo número:
 // é isso que faz o aviso "Nova versão disponível" aparecer.
-const VERSION = '3.2';
+const VERSION = '3.4';
 const CACHE = `mega-virada-${VERSION}`;
 const FILES = [
   'index.html', 'styles.css', 'manifest.json', 'apple-touch-icon.png', 'icon-512.png',
   'partida.js', 'app.js', 'nucleo.js', 'dados.js', 'calc.js', 'fotos.js', 'ia.js', 'resultado.js',
-  'ui.js', 'visor.js', 'navegacao.js', 'concursos.js', 'grupos.js', 'backup.js', 'atualizacao.js',
+  'ui.js', 'visor.js', 'navegacao.js', 'concursos.js', 'grupos.js', 'backup.js', 'arquivos.js', 'pdf.js', 'relatorio.js', 'atualizacao.js',
   'tela-conferir.js', 'tela-cadastrar.js', 'tela-cartoes.js', 'tela-bolao.js', 'tela-ajustes.js'
 ];
 const inScope = f => new URL(f, self.registration.scope).href;

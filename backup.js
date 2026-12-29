@@ -2,6 +2,7 @@
 import { pad2 } from './calc.js';
 import { buildBackup, parseBackup, freshTickets, mergeBackup, replaceWithBackup, markBackedUp, pendingBackup, isDemoTicket } from './dados.js';
 import { $, el, button, openModal, closeLayer, showToast, plural } from './ui.js';
+import { deliver } from './arquivos.js';
 import { state, commit, saveOrWarn, onRender, renderAll, hasPhoto, loadPhoto, moveInlinePhotos, cleanPhotos } from './nucleo.js';
 
 let snoozedAt = -1; // quantidade pendente quando o usuário tocou em "Depois"
@@ -69,36 +70,6 @@ async function exportFile(withPhotos) {
     showToast(`Backup exportado!${missing ? ` ${missing} foto(s) não encontrada(s).` : ''}`);
   };
   await deliver(new File([JSON.stringify(data)], name, { type: 'application/json' }), done);
-}
-
-// Folha de compartilhamento no celular; download nos demais.
-async function deliver(file, done) {
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      done();
-      return;
-    } catch (e) {
-      if (e.name === 'AbortError') { showToast('Backup cancelado.'); return; }
-      if (e.name === 'NotAllowedError') { // preparar o arquivo demorou: o iOS exige um novo toque
-        const wrap = el('div');
-        wrap.append(button('Salvar arquivo', 'btn btn-primary', () => { closeLayer(); deliver(file, done); }));
-        openModal('Backup pronto', wrap);
-        return;
-      }
-    }
-  }
-  download(file);
-  done();
-}
-
-export function download(file) {
-  const url = URL.createObjectURL(file);
-  const a = el('a', { href: url, download: file.name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 function openImport(backup) {

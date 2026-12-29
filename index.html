@@ -120,7 +120,7 @@
           <div class="section-title"><h3>2. Como quer adicionar?</h3></div>
           <div class="sub-tabs" role="group" aria-label="Forma de adicionar">
             <button class="sub-tab-btn" id="modePhotoBtn" type="button">📷 Foto do recibo</button>
-            <button class="sub-tab-btn" id="modeManualBtn" type="button">⌨️ Digitar números</button>
+            <button class="sub-tab-btn" id="modeManualBtn" type="button">✏️ Marcar números</button>
           </div>
 
           <div id="photoModeArea">
@@ -163,20 +163,25 @@
           </div>
 
           <div id="manualModeArea" class="hidden">
-            <label class="field-label" for="manualLabelInput">Identificação do Cartão (opcional)</label>
-            <input type="text" id="manualLabelInput" class="text-input" maxlength="80" placeholder="Ex: Bilhete 04 - Lotérica Centro" />
-            <label class="field-label" for="manualQuickInput">Digitação rápida (2 números por dezena, espaço automático)</label>
-            <input type="text" id="manualQuickInput" class="text-input nums" inputmode="numeric" placeholder="Ex: 05 14 23 38 47 59" autocomplete="off" aria-describedby="manualStatus" />
-            <div id="manualStatus" class="review-status hidden" role="status"></div>
-            <div class="section-title">
-              <h3>Ou toque nos números</h3>
-              <span id="manualCountBadge">0 selecionados</span>
+            <div class="slip">
+              <div class="slip-head">
+                <h3 id="slipTitle"></h3>
+                <span id="manualCountBadge"></span>
+              </div>
+              <div class="slip-grid" id="manualNumGrid" role="group" aria-label="Marque os números, de 1 a 60"></div>
+              <div class="slip-foot" id="manualStatus" role="status"></div>
             </div>
-            <div class="num-grid" id="manualNumGrid" role="group" aria-label="Números de 1 a 60"></div>
             <div class="btn-row">
               <button class="btn btn-secondary" id="btnClearManual" type="button">Limpar</button>
-              <button class="btn btn-primary" id="btnSaveManual" type="button">Salvar Cartão</button>
+              <button class="btn btn-primary" id="btnSaveManual" type="button">Salvar jogo</button>
             </div>
+            <details class="more" id="manualMore">
+              <summary>Digitar em vez de marcar, ou dar um nome</summary>
+              <label class="field-label" for="manualQuickInput">Números do jogo (o espaço é automático)</label>
+              <input type="text" id="manualQuickInput" class="text-input nums" inputmode="numeric" placeholder="Ex: 05 14 23 38 47 59" autocomplete="off" aria-describedby="manualStatus" />
+              <label class="field-label" for="manualLabelInput">Nome do jogo (opcional)</label>
+              <input type="text" id="manualLabelInput" class="text-input" maxlength="80" placeholder="Ex: Bilhete 04 - Lotérica Centro" />
+            </details>
           </div>
         </div>
       </section>
@@ -189,6 +194,7 @@
           <h2 id="cartoesStatsLeft">0 cartões</h2>
           <span id="cartoesStatsRight"></span>
         </div>
+        <button class="btn btn-secondary" id="btnPdf" type="button">📄 Gerar PDF dos jogos</button>
         <div id="cartoesList"></div>
       </section>
 
@@ -247,7 +253,7 @@
             <p><strong>Custo:</strong> há um plano gratuito com limite de uso. Não é preciso ativar cobrança nem informar cartão.</p>
             <p><strong>Segurança:</strong> a chave é pessoal, como uma senha. Não envie a ninguém e não publique no GitHub.</p>
             <p><strong>Privacidade:</strong> a foto é enviada ao Google para leitura. Evite que CPF ou outros dados pessoais apareçam nela.</p>
-            <p><strong>Não funcionou?</strong> Copie a chave de novo, sem espaços, ou crie outra. "Limite atingido" significa esperar e tentar mais tarde. Sem a chave, use Digitar números.</p>
+            <p><strong>Não funcionou?</strong> Copie a chave de novo, sem espaços, ou crie outra. "Limite atingido" significa esperar e tentar mais tarde. Sem a chave, use Marcar números.</p>
           </details>
           <label class="field-label" for="apiKeyInput">Sua chave da API do Gemini</label>
           <input type="password" id="apiKeyInput" class="text-input" placeholder="Cole aqui (AQ... ou AIza...)" autocomplete="off" autocapitalize="off" spellcheck="false" />

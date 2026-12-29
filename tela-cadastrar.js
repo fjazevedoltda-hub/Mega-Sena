@@ -1,5 +1,5 @@
 // Aba Novo jogo: leitura por foto com revisão obrigatória e digitação manual.
-import { MAX_DEZENAS, pad2, parseNumberString, validateNumbers, describeNumbers } from './calc.js';
+import { MIN_DEZENAS, MAX_DEZENAS, PRECO_JOGO_CENTAVOS, comb, formatMoney, pad2, parseNumberString, validateNumbers, describeNumbers } from './calc.js';
 import { newId, dropDemo } from './dados.js';
 import { $, el, button, showToast, syncChoice, formatDezenasField } from './ui.js';
 import { state, store, commit, saveOrWarn, confirmUnusual, onRender, onContestChange, savePhoto, photoLinked } from './nucleo.js';
@@ -16,7 +16,7 @@ export function initCadastrar() {
   // Manual
   const grid = $('manualNumGrid');
   for (let n = 1; n <= 60; n++) {
-    const b = button(pad2(n), 'num-cell', () => toggleNum(n));
+    const b = button(pad2(n), 'slip-cell', () => toggleNum(n));
     b.dataset.num = String(n);
     grid.append(b);
   }
@@ -96,6 +96,7 @@ function render() {
     render();
   }), 'trava:novo'));
   $('btnConfirmReview').textContent = `✅ Confirmar e Salvar em ${store.group(state.activeGroupLock).label}`;
+  $('slipTitle').textContent = [store.group(state.activeGroupLock).label, c.number && `Concurso ${c.number}`].filter(Boolean).join(' · ');
   $('apiWarningBox').classList.toggle('hidden', Boolean(state.apiKey.trim()));
 }
 
@@ -110,16 +111,22 @@ function toggleNum(n) {
 
 function refreshManual() {
   const n = manualSelected.length;
-  document.querySelectorAll('#manualNumGrid .num-cell').forEach(c => {
+  document.querySelectorAll('#manualNumGrid .slip-cell').forEach(c => {
     const on = manualSelected.includes(Number(c.dataset.num));
     c.classList.toggle('selected', on);
     c.setAttribute('aria-pressed', String(on));
   });
+  $('manualCountBadge').textContent = `${n} marcado${n === 1 ? '' : 's'}`;
   const check = validateNumbers(manualSelected);
-  $('manualCountBadge').textContent = `${n} selecionado${n === 1 ? '' : 's'}`;
-  $('manualCountBadge').className = check.valid ? 'txt-ok' : 'txt-warn';
-  $('manualStatus').className = `review-status ${check.valid ? 'ok' : 'err'}${n ? '' : ' hidden'}`;
-  $('manualStatus').textContent = check.valid ? `✓ Jogo válido (${describeNumbers(check.sorted.length)})` : `⚠️ ${check.reason}`;
+  const missing = MIN_DEZENAS - n;
+  const onlyMissing = missing > 0 && manualSelected.every((x, i) => x >= 1 && x <= 60 && manualSelected.indexOf(x) === i);
+  const status = $('manualStatus');
+  status.className = `slip-foot ${check.valid ? 'ok' : onlyMissing ? '' : 'err'}`;
+  status.textContent = check.valid
+    ? `✓ ${describeNumbers(n)} · ${formatMoney(comb(n, 6) * PRECO_JOGO_CENTAVOS)}`
+    : !n ? `Marque de ${MIN_DEZENAS} a ${MAX_DEZENAS} números`
+      : onlyMissing ? `Falta${missing > 1 ? 'm' : ''} ${missing} número${missing > 1 ? 's' : ''} para completar o jogo`
+        : `⚠️ ${check.reason}`;
 }
 
 function clearManual() {

@@ -11,6 +11,8 @@ Não há servidor: os jogos ficam só no aparelho de quem usa.
 | `dados.js` | Modelo, migração de versões, grupos, backup e gravação |
 | `fotos.js` | Fotos dos recibos (IndexedDB) |
 | `ia.js` | Leitura do recibo pelo Gemini |
+| `relatorio.js`, `pdf.js` | PDF dos jogos por grupo |
+| `arquivos.js` | Compartilhar ou baixar arquivos |
 | `resultado.js` | Busca do resultado do sorteio |
 | `tela-*.js`, `concursos.js`, `grupos.js`, `backup.js`, `atualizacao.js`, `visor.js` | Telas |
 | `nucleo.js`, `ui.js`, `navegacao.js`, `app.js`, `partida.js` | Ligação entre dados e telas |

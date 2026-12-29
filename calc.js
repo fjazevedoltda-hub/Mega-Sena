@@ -58,6 +58,9 @@ export function getDrawStatus(drawn) {
   return { nums, error, complete: !error && nums.length === 6 };
 }
 
+export const drawHappened = contest =>
+  !contest.date || Date.now() >= new Date(`${contest.date}T11:00:00`).getTime();
+
 // Uma aposta de N dezenas equivale a C(N,6) jogos simples:
 // com k acertos, C(k,j) * C(N-k, 6-j) deles têm exatamente j acertos.
 export function evaluateNumbers(numbers, drawnSet) {

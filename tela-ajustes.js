@@ -3,7 +3,7 @@ import { createDemoTickets, defaultContest, isDemoTicket, dropDemo, DEMO_DRAWN, 
 import { $, showToast, plural } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, renderAll, cleanPhotos } from './nucleo.js';
 import { testKey } from './ia.js';
-import { download } from './backup.js';
+import { download } from './arquivos.js';
 
 export function initAjustes() {
   $('btnSaveApiKey').addEventListener('click', () => {

@@ -6,6 +6,8 @@ import * as calc from './calc.js';
 import * as dados from './dados.js';
 import { parseResult, pickResult } from './resultado.js';
 import { parseAnswer } from './ia.js';
+import { buildReport } from './relatorio.js';
+import { toWinAnsi, fitText, textWidth } from './pdf.js';
 
 const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
 const fakeStorage = (init = {}, limit = Infinity) => {
@@ -221,6 +223,32 @@ test('IA: valores estranhos viram 00 e nunca somem', () => {
   assert.deepEqual(ans('{"concurso":3100,"jogos":[[5,"14",null,238,47,80,1.5]]}'), { contest: '3100', games: [[5, 14, 0, 0, 47, 80, 0]] });
   assert.deepEqual(ans('{"concurso":null,"jogos":[]}'), { contest: '', games: [] });
   assert.throws(() => ans('nada'), /incompleta/);
+});
+
+// ---------- PDF ----------
+test('PDF: todos os jogos aparecem e a estrutura é válida', () => {
+  const sections = [
+    { label: 'Família ❤️', tickets: Array.from({ length: 60 }, (_, i) => ({ label: `Jogo (${i})`, numbers: [1, 2, 3, 4, 5, 6 + (i % 50)] })) },
+    { label: 'Trabalho', tickets: [{ label: 'Grande', numbers: Array.from({ length: 20 }, (_, i) => i + 1) }] }
+  ];
+  const run = drawn => Buffer.from(buildReport({ contestTitle: 'Mega da Virada, concurso 3100', dateText: '01/01/2027', sections, drawn, generatedAt: 'hoje' })).toString('latin1');
+  const pdf = run(null);
+  assert.ok(pdf.startsWith('%PDF-1.4') && pdf.endsWith('%%EOF\n'));
+  for (let i = 0; i < 60; i++) assert.ok(pdf.includes(`(Jogo \\(${i}\\)) Tj`), `jogo ${i}`);
+  assert.ok(pdf.includes('(Grupo Família) Tj') && pdf.includes('(Grupo Trabalho) Tj'));
+  const table = pdf.slice(Number(pdf.match(/startxref\n(\d+)/)[1]));
+  assert.ok(table.startsWith('xref'));
+  [...table.matchAll(/^(\d{10}) 00000 n/gm)].forEach((m, i) => assert.ok(pdf.slice(Number(m[1])).startsWith(`${i + 1} 0 obj`)));
+  for (const m of pdf.matchAll(/\/Length (\d+) >>\nstream\n/g)) {
+    assert.equal(pdf.slice(m.index + m[0].length + Number(m[1])).startsWith('endstream'), true);
+  }
+  assert.ok(!pdf.includes('PREMIADO'), 'sem sorteio não há prêmio');
+  assert.ok(run(['01', '02', '03', '04', '05', '06']).includes('PREMIADO'));
+});
+test('PDF: acentos ficam, emojis saem, nome comprido é cortado', () => {
+  assert.equal(toWinAnsi('Bolão ⚽ do Zé'), 'Bolão do Zé');
+  const t = fitText('Nome muito comprido mesmo para caber na coluna', 118, 10.5, true);
+  assert.ok(t.endsWith('…') && textWidth(t, 10.5, true) <= 118);
 });
 
 // ---------- Publicação ----------
