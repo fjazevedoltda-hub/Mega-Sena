@@ -1027,26 +1027,16 @@ button { font-family: inherit; }
 .tab-intro p { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--muted); }
 
 /* Volante: 10 colunas x 6 linhas, como o cartão de marcar da lotérica */
-.slip { margin: 0 -8px; padding: 10px 8px; border: 2px solid #047857; border-radius: 6px; background: #e3f5ea; }
-.slip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; padding: 8px 10px; border-radius: 3px; background: #065f46; color: #fff; font-size: 14px; font-weight: 800; }
-#tab-cadastrar .slip-head h3 { min-width: 0; color: #fff; overflow-wrap: anywhere; }
-.slip-head span { white-space: nowrap; }
-.slip-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px 2px; }
+.slip { padding: 12px 6px 8px; border-radius: 12px; background: #f1f8f4; }
+.slip-status { padding: 0 8px 8px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.slip-status.ok { color: #065f46; }
+.slip-status.err { color: #991b1b; }
+.slip-grid { display: grid; grid-template-columns: repeat(10, 1fr); }
 .slip-cell {
-  height: 44px; min-width: 0; padding: 0; border: none; border-radius: 0; cursor: pointer;
-  color: #065f46; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
-  /* colchetes em volta do número */
-  background:
-    linear-gradient(#047857, #047857) left top / 6px 2px, linear-gradient(#047857, #047857) left bottom / 6px 2px,
-    linear-gradient(#047857, #047857) right top / 6px 2px, linear-gradient(#047857, #047857) right bottom / 6px 2px,
-    linear-gradient(#047857, #047857) left / 2px 100%, linear-gradient(#047857, #047857) right / 2px 100%, #fff;
-  background-repeat: no-repeat; touch-action: manipulation;
+  height: 42px; min-width: 0; padding: 0; border: none; background: none; cursor: pointer;
+  color: #334155; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; touch-action: manipulation;
 }
-/* preenchido a caneta */
-.slip-cell.selected { background: #172554; color: #fff; font-weight: 800; border-radius: 3px; }
-.slip-foot { min-height: 22px; margin-top: 10px; text-align: center; font-size: 14px; font-weight: 700; color: #334155; }
-.slip-foot.ok { color: #065f46; }
-.slip-foot.err { color: #991b1b; }
+.slip-cell.selected { background: radial-gradient(circle closest-side, #065f46 94%, transparent); color: #fff; font-weight: 800; }
 #btnPdf { margin-bottom: 12px; }
 #cartoesList .tags-row { margin: 6px 0 10px; }
 #modalBody p { margin-bottom: 12px; }

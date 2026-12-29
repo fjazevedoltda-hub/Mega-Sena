@@ -96,7 +96,6 @@ function render() {
     render();
   }), 'trava:novo'));
   $('btnConfirmReview').textContent = `✅ Confirmar e Salvar em ${store.group(state.activeGroupLock).label}`;
-  $('slipTitle').textContent = [store.group(state.activeGroupLock).label, c.number && `Concurso ${c.number}`].filter(Boolean).join(' · ');
   $('apiWarningBox').classList.toggle('hidden', Boolean(state.apiKey.trim()));
 }
 
@@ -116,12 +115,11 @@ function refreshManual() {
     c.classList.toggle('selected', on);
     c.setAttribute('aria-pressed', String(on));
   });
-  $('manualCountBadge').textContent = `${n} marcado${n === 1 ? '' : 's'}`;
   const check = validateNumbers(manualSelected);
   const missing = MIN_DEZENAS - n;
   const onlyMissing = missing > 0 && manualSelected.every((x, i) => x >= 1 && x <= 60 && manualSelected.indexOf(x) === i);
   const status = $('manualStatus');
-  status.className = `slip-foot ${check.valid ? 'ok' : onlyMissing ? '' : 'err'}`;
+  status.className = `slip-status ${check.valid ? 'ok' : onlyMissing ? '' : 'err'}`;
   status.textContent = check.valid
     ? `✓ ${describeNumbers(n)} · ${formatMoney(comb(n, 6) * PRECO_JOGO_CENTAVOS)}`
     : !n ? `Marque de ${MIN_DEZENAS} a ${MAX_DEZENAS} números`
