@@ -259,8 +259,8 @@ test('PDF: todos os jogos aparecem e a estrutura é válida', () => {
   for (const m of pdf.matchAll(/\/Length (\d+) >>\nstream\n/g)) {
     assert.equal(pdf.slice(m.index + m[0].length + Number(m[1])).startsWith('endstream'), true);
   }
-  assert.ok(!pdf.includes('PREMIADO'), 'sem sorteio não há prêmio');
-  assert.ok(run(['01', '02', '03', '04', '05', '06']).includes('PREMIADO'));
+  assert.ok(!pdf.includes('Premiação'), 'sem sorteio não há prêmio');
+  assert.ok(run(['01', '02', '03', '04', '05', '06']).includes('Premiação'));
 });
 test('PDF do bolão: participantes, pagamentos e prêmio', () => {
   const people = Array.from({ length: 40 }, (_, i) => ({ id: `${i}`, name: `Pessoa ${i}`, quotas: 1, paid: i > 0 }));
@@ -272,10 +272,11 @@ test('PDF do bolão: participantes, pagamentos e prêmio', () => {
   const before = run(null, true);
   for (let i = 0; i < 40; i++) assert.ok(before.includes(`(Pessoa ${i}) Tj`));
   assert.equal(before.match(/\(A pagar\) Tj/g).length, 1);
-  assert.ok(!before.includes('Recebe') && !before.includes('Prêmio'));
+  assert.ok(!before.includes('Recebe') && !before.includes('Premiação'));
+  assert.equal(before.match(/\/Type \/Page /g).length, 1, '40 participantes e o jogo cabem em uma folha');
   assert.ok(!/Pagou|A pagar|A receber/.test(run(null, false)), 'situação oculta quando pedido');
   const after = run(['01', '02', '03', '04', '05', '06'], true);
-  assert.ok(after.includes('(Recebe) Tj') && after.includes('(R$ 100,00) Tj') && after.includes('PREMIADO'));
+  assert.ok(after.includes('(Recebe R$ 100,00) Tj') && after.includes('Premiação'));
 });
 test('PDF: acentos ficam, emojis saem, nome comprido é cortado', () => {
   assert.equal(toWinAnsi('Bolão ⚽ do Zé'), 'Bolão do Zé');

@@ -24,15 +24,17 @@ function openPdf() {
 
   const total = sections.reduce((a, x) => a + x.tickets.length, 0);
   const wrap = el('div');
-  wrap.append(el('p', { className: 'muted-note', textContent: `Jogos de ${contestTitle(c)}. Cada grupo começa em uma página nova.` }));
+  wrap.append(el('p', { className: 'muted-note', textContent: `Jogos de ${contestTitle(c)}, em formato econômico para impressão.` }));
   const pick = field('Quais jogos?', el('select', { className: 'text-input' },
     el('option', { value: 'todos', textContent: `Todos os grupos (${plural(total, 'cartão', 'cartões')})` }),
     ...sections.map(x => el('option', { value: x.id, textContent: `Só ${x.label} (${plural(x.tickets.length, 'cartão', 'cartões')})`, selected: x.id === state.cartoesFilter }))), wrap);
+  const separate = el('input', { type: 'checkbox', id: 'pdfSeparate' });
+  if (sections.length > 1) wrap.append(el('label', { className: 'check-label', htmlFor: 'pdfSeparate' }, separate, 'Cada grupo em uma folha separada'));
   wrap.append(button('Gerar PDF', 'btn btn-primary', () => {
     const chosen = pick.value === 'todos' ? sections : sections.filter(x => x.id === pick.value);
     closeLayer();
     const bytes = buildReport({
-      contestTitle: contestTitle(c), dateText: formatDate(c.date), sections: chosen,
+      contestTitle: contestTitle(c), dateText: formatDate(c.date), sections: chosen, separate: separate.checked,
       drawn: isTestDraw(c) ? null : c.drawn, // dezenas de teste não entram antes do sorteio
       generatedAt: nowText()
     });

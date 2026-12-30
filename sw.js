@@ -1,7 +1,7 @@
 // Guarda o app inteiro no aparelho (abre sem internet) e prepara as atualizações.
 // A cada publicação, mude VERSION aqui e APP_VERSION em dados.js para o mesmo número:
 // é isso que faz o aviso "Nova versão disponível" aparecer.
-const VERSION = '3.7';
+const VERSION = '3.8';
 const CACHE = `mega-virada-${VERSION}`;
 const FILES = [
   'index.html', 'styles.css', 'manifest.json', 'apple-touch-icon.png', 'icon-512.png',

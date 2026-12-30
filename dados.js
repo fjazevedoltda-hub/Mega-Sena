@@ -1,7 +1,7 @@
 // Modelo de dados, migração das versões antigas e gravação. Não depende da tela.
 import { validateNumbers, pad2 } from './calc.js';
 
-export const APP_VERSION = '3.7';
+export const APP_VERSION = '3.8';
 export const STORAGE_KEY = 'mega_virada_app_v1'; // mesma chave desde a versão 1: os jogos continuam no lugar
 export const RECOVERY_KEY = 'mega_virada_app_v1_recuperacao';
 
