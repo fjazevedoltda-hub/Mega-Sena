@@ -6,7 +6,7 @@ import * as calc from './calc.js';
 import * as dados from './dados.js';
 import { parseResult, pickResult } from './resultado.js';
 import { parseAnswer } from './ia.js';
-import { buildReport } from './relatorio.js';
+import { buildReport, buildPoolReport } from './relatorio.js';
 import { toWinAnsi, fitText, textWidth } from './pdf.js';
 
 const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -22,7 +22,6 @@ const load = (saved, limit) => {
   return { st, store, state: store.state };
 };
 const ticket = (o = {}) => ({ id: 'a', label: 'A', group: 'pessoal', numbers: [1, 2, 3, 4, 5, 6], createdAt: 1, ...o });
-const real = s => s.tickets.filter(t => !dados.isDemoTicket(t));
 
 // ---------- Cálculo ----------
 test('premiação de 6 a 12 dezenas confere com a contagem jogo a jogo', () => {
@@ -121,6 +120,24 @@ test('memória cheia: desfaz a alteração em vez de fingir que salvou', () => {
   assert.equal(state.tickets.length, 1);
   assert.equal(state.contests[0].name, 'Mega da Virada');
   assert.equal(state.groups.length, 3);
+});
+test('duas janelas: a segunda não apaga o que a primeira gravou', () => {
+  const a = load({ tickets: [ticket()] });
+  const b = dados.createStore(a.st);
+  b.load();
+  assert.equal(b.commit(s => { s.tickets.push(ticket({ id: 'b' })); }).ok, true);
+  assert.equal(a.store.commit(s => { s.tickets.push(ticket({ id: 'c' })); }).conflict, true);
+  a.store.load();
+  assert.deepEqual(a.state.tickets.map(t => t.id), ['a', 'b']);
+  assert.equal(a.store.save().ok, true);
+});
+test('dezenas digitadas antes do sorteio são teste, inclusive depois da data', () => {
+  const c = (o = {}) => ({ date: '2000-01-01', drawn: ['01', '', '', '', '', ''], test: false, ...o });
+  assert.equal(calc.isTestDraw(c()), false);
+  assert.equal(calc.isTestDraw(c({ test: true })), true);
+  assert.equal(calc.isTestDraw(c({ date: '2999-01-01' })), true);
+  assert.equal(calc.isTestDraw(c({ date: '2999-01-01', drawn: ['', '', '', '', '', ''] })), false);
+  assert.equal(dados.sanitizeContest({ test: true }).test, true);
 });
 test('dados danificados: guarda cópia e não sobrescreve', () => {
   const { st, store } = load('{"tickets":[{');
@@ -245,8 +262,26 @@ test('PDF: todos os jogos aparecem e a estrutura é válida', () => {
   assert.ok(!pdf.includes('PREMIADO'), 'sem sorteio não há prêmio');
   assert.ok(run(['01', '02', '03', '04', '05', '06']).includes('PREMIADO'));
 });
+test('PDF do bolão: participantes, pagamentos e prêmio', () => {
+  const people = Array.from({ length: 40 }, (_, i) => ({ id: `${i}`, name: `Pessoa ${i}`, quotas: 1, paid: i > 0 }));
+  const tickets = [{ label: 'Jogo', numbers: [1, 2, 3, 4, 5, 6] }];
+  const run = (drawn, showPaid) => {
+    const sum = calc.poolSummary({ people, totalCents: 40000, onlyPaid: false }, tickets.map(t => t.numbers), drawn || dados.EMPTY_DRAWN, { 6: 400000, 5: null, 4: null });
+    return Buffer.from(buildPoolReport({ label: 'Família', tickets, sum, showPaid, drawn, contestTitle: 'X', dateText: '', generatedAt: 'hoje' })).toString('latin1');
+  };
+  const before = run(null, true);
+  for (let i = 0; i < 40; i++) assert.ok(before.includes(`(Pessoa ${i}) Tj`));
+  assert.equal(before.match(/\(A pagar\) Tj/g).length, 1);
+  assert.ok(!before.includes('Recebe') && !before.includes('Prêmio'));
+  assert.ok(!/Pagou|A pagar|A receber/.test(run(null, false)), 'situação oculta quando pedido');
+  const after = run(['01', '02', '03', '04', '05', '06'], true);
+  assert.ok(after.includes('(Recebe) Tj') && after.includes('(R$ 100,00) Tj') && after.includes('PREMIADO'));
+});
 test('PDF: acentos ficam, emojis saem, nome comprido é cortado', () => {
   assert.equal(toWinAnsi('Bolão ⚽ do Zé'), 'Bolão do Zé');
+  const twice = toWinAnsi(toWinAnsi('Bilhete – “A”…'));
+  assert.equal(twice, toWinAnsi('Bilhete – “A”…'));
+  assert.equal(twice.length, 14);
   const t = fitText('Nome muito comprido mesmo para caber na coluna', 118, 10.5, true);
   assert.ok(t.endsWith('…') && textWidth(t, 10.5, true) <= 118);
 });

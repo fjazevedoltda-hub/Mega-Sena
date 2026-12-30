@@ -1,8 +1,10 @@
 // Aba Bolão: participantes, cotas, pagamentos e rateio do prêmio por grupo.
-import { poolSummary, missingPrizes, formatMoney, parseMoney, prizeParts } from './calc.js';
+import { poolSummary, missingPrizes, isTestDraw, formatMoney, parseMoney, prizeParts } from './calc.js';
 import { newId, isDemoTicket } from './dados.js';
-import { $, el, button, field, openModal, closeLayer, showToast, copyText, plural } from './ui.js';
+import { $, el, button, field, openModal, closeLayer, showToast, copyText, plural, formatDate } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, contestTitle } from './nucleo.js';
+import { buildPoolReport } from './relatorio.js';
+import { deliver, pdfFile, nowText } from './arquivos.js';
 
 const quotasText = n => plural(n, 'cota', 'cotas');
 
@@ -10,6 +12,7 @@ export function initBolao() {
   $('poolGroupSelect').addEventListener('change', e => { state.poolGroup = e.target.value; saveOrWarn(); render(); });
   $('btnAddPerson').addEventListener('click', () => openPerson(null));
   $('btnCopyPool').addEventListener('click', copyPool);
+  $('btnPoolPdf').addEventListener('click', openPoolPdf);
   $('poolTotal').addEventListener('change', e => {
     const cents = parseMoney(e.target.value);
     const bad = Number.isNaN(cents);
@@ -31,12 +34,13 @@ function current() {
   return { c, pool, tickets, sum: poolSummary(pool, tickets.map(t => t.numbers), c.drawn, c.prizes) };
 }
 
-function prizeLine({ c, sum, tickets }, forSharing = false) {
+function prizeLine({ c, sum, pool, tickets }, forSharing = false) {
   if (!tickets.length) return 'Este grupo ainda não tem jogos neste concurso.';
   if (!sum.drawComplete) return 'O rateio aparece quando as 6 dezenas sorteadas estiverem preenchidas.';
   if (!sum.hasPrize) return 'Nenhum prêmio neste concurso.';
-  const parts = prizeParts(sum.won).join(' + ');
-  if (sum.prizeCents != null) return `🏆 ${parts}: ${formatMoney(sum.prizeCents)}`;
+  const parts = `${isTestDraw(c) ? 'Teste — ' : ''}${prizeParts(sum.won).join(' + ')}`;
+  const nobody = pool.onlyPaid && pool.people.length > 0 && !pool.people.some(p => p.paid);
+  if (sum.prizeCents != null) return `🏆 ${parts}: ${formatMoney(sum.prizeCents)}${nobody ? '. Ninguém está marcado como pago, então o prêmio não foi dividido.' : ''}`;
   return forSharing ? `🏆 ${parts}. Valor a confirmar.`
     : `🏆 ${parts}. Falta o valor ${missingPrizes(sum.won, c.prizes)}: preencha em Conferir.`;
 }
@@ -59,6 +63,7 @@ function render() {
   $('peopleList').replaceChildren(...(sum.rows.length ? sum.rows.map((r, i) => personCard(r, pool.people[i], sum))
     : [el('div', { className: 'card empty-state', textContent: 'Nenhum participante ainda.' })]));
   $('btnCopyPool').disabled = !pool.people.length;
+  $('btnPoolPdf').disabled = !pool.people.length;
 }
 
 function personCard(r, person, sum) {
@@ -111,9 +116,35 @@ function copyPool() {
   const g = store.group(state.poolGroup);
   const lines = [`${g.emoji} *BOLÃO ${g.label.toLocaleUpperCase('pt-BR')}*`, `📅 ${contestTitle(c)}`,
     `🎟️ ${plural(tickets.length, 'cartão', 'cartões')} • Total ${formatMoney(sum.costCents)}`,
-    `👥 ${plural(sum.rows.length, 'pessoa', 'pessoas')} • ${quotasText(sum.quotas)}`, ''];
+    `👥 ${plural(sum.rows.length, 'pessoa', 'pessoas')} • ${quotasText(sum.quotas)}`,
+    ...(sum.drawComplete && isTestDraw(c) ? ['🧪 *TESTE:* dezenas digitadas antes do sorteio. Não é o resultado real.'] : []), ''];
   const withPrize = sum.drawComplete && sum.prizeCents;
   if (sum.drawComplete) lines.push(prizeLine(data, true), '');
   sum.rows.forEach(r => lines.push(`${r.paid ? '✅' : '⏳'} ${r.name} — ${quotasText(r.quotas)}, ${formatMoney(r.owesCents)}${r.paid ? ' (pago)' : ' (a pagar)'}${withPrize ? ` → recebe *${formatMoney(r.shareCents)}*` : ''}`));
   copyText(lines.join('\n'), 'Resumo do bolão copiado! Cole no WhatsApp.');
+}
+
+// ---------- PDF ----------
+function openPoolPdf() {
+  const { c, tickets, sum } = current();
+  if (!tickets.length) { showToast('Este grupo ainda não tem jogos neste concurso.'); return; }
+  const g = store.group(state.poolGroup);
+  const wrap = el('div');
+  const show = el('input', { type: 'checkbox', id: 'poolPdfPaid', checked: true });
+  wrap.append(
+    el('p', { className: 'muted-note', textContent: `Bolão ${g.label}, ${contestTitle(c)}: ${plural(sum.rows.length, 'participante', 'participantes')}, cotas, valores e ${plural(tickets.length, 'cartão', 'cartões')}.` }),
+    el('label', { className: 'check-label', htmlFor: 'poolPdfPaid' }, show, 'Mostrar quem já pagou'),
+    el('p', { className: 'muted-note', textContent: 'Desmarque se for enviar a todos e não quiser expor quem falta pagar.' }),
+    button('Gerar PDF', 'btn btn-primary', () => {
+      closeLayer();
+      const bytes = buildPoolReport({
+        label: g.label, sum, showPaid: show.checked,
+        tickets: [...tickets].sort((a, b) => a.createdAt - b.createdAt),
+        contestTitle: contestTitle(c), dateText: formatDate(c.date),
+        drawn: isTestDraw(c) ? null : c.drawn, // dezenas de teste não entram
+        generatedAt: nowText()
+      });
+      deliver(pdfFile(bytes, 'bolao', c.number && `concurso-${c.number}`, g.label), () => showToast('PDF pronto!'));
+    }));
+  openModal('PDF do bolão', wrap);
 }

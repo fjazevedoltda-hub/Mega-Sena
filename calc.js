@@ -61,6 +61,10 @@ export function getDrawStatus(drawn) {
 export const drawHappened = contest =>
   !contest.date || Date.now() >= new Date(`${contest.date}T11:00:00`).getTime();
 
+// Dezenas digitadas antes do sorteio são um teste, não um resultado.
+export const isTestDraw = contest =>
+  contest.drawn.some(Boolean) && (contest.test === true || !drawHappened(contest));
+
 // Uma aposta de N dezenas equivale a C(N,6) jogos simples:
 // com k acertos, C(k,j) * C(N-k, 6-j) deles têm exatamente j acertos.
 export function evaluateNumbers(numbers, drawnSet) {

@@ -1,6 +1,14 @@
 // Entrega de arquivos: folha de compartilhamento no celular, download nos demais.
 import { el, button, openModal, closeLayer, showToast } from './ui.js';
 
+export const nowText = () => new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+// Nome do arquivo sem acentos nem símbolos: "bolao-concurso-3100-familia.pdf"
+export function pdfFile(bytes, ...parts) {
+  const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+  return new File([bytes], `${parts.filter(Boolean).map(slug).filter(Boolean).join('-')}.pdf`, { type: 'application/pdf' });
+}
+
 export async function deliver(file, done) {
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {

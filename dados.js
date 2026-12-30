@@ -1,7 +1,7 @@
 // Modelo de dados, migração das versões antigas e gravação. Não depende da tela.
 import { validateNumbers, pad2 } from './calc.js';
 
-export const APP_VERSION = '3.5';
+export const APP_VERSION = '3.7';
 export const STORAGE_KEY = 'mega_virada_app_v1'; // mesma chave desde a versão 1: os jogos continuam no lugar
 export const RECOVERY_KEY = 'mega_virada_app_v1_recuperacao';
 
@@ -29,6 +29,7 @@ export function newContest(fields) {
   return {
     id: newId('c'), number: '', name: 'Mega-Sena', date: '',
     drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '',
+    test: false, // dezenas digitadas antes do sorteio
     pools: {}, // id do grupo → bolão; só existe depois de usado
     ...fields
   };
@@ -139,6 +140,7 @@ export function sanitizeContest(c) {
     drawn: sanitizeDrawn(c.drawn),
     prizes: { 6: centsOrNull(prizes[6]), 5: centsOrNull(prizes[5]), 4: centsOrNull(prizes[4]) },
     source: text(c.source, 120),
+    test: c.test === true,
     pools: Object.fromEntries(Object.entries(pools).map(([g, p]) => [g, sanitizePool(p)]))
   };
 }
@@ -149,6 +151,7 @@ export function readContent(parsed) {
   let contests = (Array.isArray(parsed.contests) ? parsed.contests : []).map(sanitizeContest).filter(Boolean);
   contests = contests.filter((c, i) => contests.findIndex(x => x.id === c.id) === i);
   if (!contests.length) contests = [{ ...defaultContest(), drawn: sanitizeDrawn(parsed.drawn) }];
+  contests.forEach(c => Object.keys(c.pools).forEach(g => { if (!groups.some(x => x.id === g)) delete c.pools[g]; }));
   const ids = new Set(contests.map(c => c.id));
   const photos = Array.isArray(parsed.photos) ? parsed.photos : [];
   const all = parsed.tickets
@@ -254,7 +257,7 @@ export function mergeBackup(state, backup) {
       mine = { ...bc, pools: {}, id: state.contests.some(c => c.id === bc.id) ? newId('c') : bc.id };
       state.contests.push(mine);
     } else if (!mine.drawn.some(Boolean)) {
-      Object.assign(mine, { drawn: bc.drawn, prizes: bc.prizes, source: bc.source });
+      Object.assign(mine, { drawn: bc.drawn, prizes: bc.prizes, source: bc.source, test: bc.test });
     }
     contestMap.set(oldId, mine.id);
     pools.forEach(([g, p]) => {
@@ -318,6 +321,7 @@ export function createStore(storage) {
     apiKey: '', apiModel: GEMINI_MODELS[0], saveThumbs: true,
     backedUp: { keys: [], pools: '' }
   };
+  let lastRaw = null; // o que esta janela leu ou gravou por último
   const store = { state, recoveryRaw: null, blocked: false, problem: null };
 
   store.contest = () => state.contests.find(c => c.id === state.activeContestId) || state.contests[0];
@@ -345,6 +349,7 @@ export function createStore(storage) {
     let raw;
     try {
       raw = storage.getItem(STORAGE_KEY);
+      lastRaw = raw;
       store.recoveryRaw = storage.getItem(RECOVERY_KEY);
     } catch (e) {
       store.problem = 'O navegador está bloqueando o armazenamento. Os jogos cadastrados agora NÃO ficarão salvos.';
@@ -392,10 +397,19 @@ export function createStore(storage) {
     return JSON.stringify({ schema: 3, ...state, tickets: slim, photos });
   }
 
+  // true se outra aba ou janela gravou depois da última leitura desta.
+  store.changedElsewhere = () => {
+    try { return storage.getItem(STORAGE_KEY) !== lastRaw; } catch (e) { return false; }
+  };
+
   store.save = () => {
     if (store.blocked) return { ok: false, photosRemoved: 0 };
+    if (store.changedElsewhere()) return { ok: false, photosRemoved: 0, conflict: true }; // nunca sobrescreve
     const write = tickets => {
-      try { storage.setItem(STORAGE_KEY, serialize(tickets)); return true; } catch (e) { return false; }
+      const raw = serialize(tickets);
+      try { storage.setItem(STORAGE_KEY, raw); } catch (e) { return false; }
+      lastRaw = raw;
+      return true;
     };
     if (write(state.tickets)) return { ok: true, photosRemoved: 0 };
     // Memória cheia: abre mão das fotos embutidas mais antigas, nunca dos jogos.

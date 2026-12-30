@@ -3,7 +3,7 @@ import { pad2 } from './calc.js';
 import { buildBackup, parseBackup, freshTickets, mergeBackup, replaceWithBackup, markBackedUp, pendingBackup, isDemoTicket } from './dados.js';
 import { $, el, button, openModal, closeLayer, showToast, plural } from './ui.js';
 import { deliver } from './arquivos.js';
-import { state, commit, saveOrWarn, onRender, renderAll, hasPhoto, loadPhoto, moveInlinePhotos, cleanPhotos } from './nucleo.js';
+import { state, commit, saveOrWarn, onRender, renderAll, hasPhoto, loadPhoto, moveInlinePhotos, adoptPhotos, photoLinked, cleanPhotos } from './nucleo.js';
 
 let snoozedAt = -1; // quantidade pendente quando o usuário tocou em "Depois"
 
@@ -81,20 +81,25 @@ function openImport(backup) {
     `O backup tem ${plural(total, 'jogo', 'jogos')}; ${fresh} ainda não está(ão) neste aparelho, que tem ${mine}.` +
     (backup.lost ? ` ⚠️ ${backup.lost} registro(s) inválido(s) serão ignorados.` : '') }));
 
-  const finish = async (note, msg) => {
+  const finish = async (change, msg) => {
     closeLayer();
-    if (note === null) return;
-    showToast(msg + note);
-    await moveInlinePhotos();
+    if (backup.tickets.some(t => t.photo)) showToast('Importando as fotos...', 60000);
+    await adoptPhotos(backup.tickets);
+    const note = commit(change);
+    backup.tickets.forEach(t => photoLinked(t.photoId));
+    if (note !== null) {
+      showToast(msg + note);
+      await moveInlinePhotos();
+    }
     cleanPhotos();
   };
   const merge = button(`Juntar (adicionar ${fresh})`, 'btn btn-primary', () =>
-    finish(commit(s => mergeBackup(s, backup)), `${plural(fresh, 'jogo adicionado', 'jogos adicionados')}!`));
+    finish(s => mergeBackup(s, backup), `${plural(fresh, 'jogo adicionado', 'jogos adicionados')}!`));
   merge.disabled = fresh === 0 && !backup.contests.some(c => Object.values(c.pools).some(p => p.people.length));
   wrap.append(merge,
     button(`Substituir tudo pelo backup (${total})`, 'btn btn-danger', () => {
       if (mine && !confirm(`Isso apaga os ${mine} jogo(s), grupos e bolões deste aparelho e deixa só o que está no backup. Continuar?`)) return;
-      finish(commit(s => { replaceWithBackup(s, backup); markBackedUp(s); }), `Backup restaurado (${plural(total, 'jogo', 'jogos')})!`);
+      finish(s => { replaceWithBackup(s, backup); markBackedUp(s); }, `Backup restaurado (${plural(total, 'jogo', 'jogos')})!`);
     }),
     button('Cancelar', 'btn btn-secondary', closeLayer));
   openModal('Importar backup', wrap);

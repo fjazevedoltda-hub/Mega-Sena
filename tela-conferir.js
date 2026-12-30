@@ -1,5 +1,5 @@
 // Aba Conferir: dezenas sorteadas, busca do resultado, placar e ranking.
-import { pad2, getDrawStatus, drawHappened, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
+import { pad2, getDrawStatus, drawHappened, isTestDraw, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
 import { EMPTY_DRAWN, isDemoTicket, dropDemo } from './dados.js';
 import { $, el, button, escapeHtml, showToast, renderFilterBar, copyText, formatDate, plural } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, onContestChange, hasPhoto, contestTitle } from './nucleo.js';
@@ -34,7 +34,7 @@ export function initConferir() {
     const c = store.contest();
     if (!c.drawn.some(Boolean) && !Object.values(c.prizes).some(v => v != null)) return;
     if (drawHappened(c)) clearedByUser.add(c.id); // limpar um teste antes do sorteio não pausa a busca
-    Object.assign(c, { drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '' });
+    Object.assign(c, { drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '', test: false });
     saveOrWarn();
     render();
     showToast('Dezenas e valores dos prêmios apagados.');
@@ -55,7 +55,9 @@ export function initConferir() {
   $('btnCopyWhatsapp').addEventListener('click', copySummary);
   onRender(render);
   onContestChange(() => search(false));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) search(false); });
+  const tryAuto = () => { if (!document.hidden) search(false); };
+  document.addEventListener('visibilitychange', tryAuto);
+  setInterval(tryAuto, 60000); // no dia do sorteio, com o app aberto
 }
 
 function setFilter(f) {
@@ -67,15 +69,17 @@ function setDigit(i, v) {
   const c = store.contest();
   c.drawn[i] = v;
   c.source = '';
+  c.test = !drawHappened(c);
   saveOrWarn();
   render();
 }
 
 // ---------- Busca do resultado ----------
-// Automática: só com o sorteio vazio e depois da data; nunca sobrescreve o que foi digitado.
+// Automática: depois da data, com o sorteio vazio ou só com dezenas de teste.
+// O que foi digitado depois do sorteio nunca é trocado sem confirmação.
 export async function search(manual) {
   const c = store.contest();
-  const isEmpty = () => !c.drawn.some(Boolean);
+  const isEmpty = () => !c.drawn.some(Boolean) || isTestDraw(c);
   if (!manual) {
     if (!c.number || !c.date || !isEmpty() || clearedByUser.has(c.id) || !navigator.onLine) return;
     if (!drawHappened(c)) return;
@@ -101,10 +105,11 @@ export async function search(manual) {
         !confirm(`Resultado encontrado: ${r.drawn.join(' ')}\n\nTrocar as dezenas que estão na tela?`)) return;
     const note = commit(s => {
       if (isDemo) dropDemo(s);
-      if (!same) c.prizes = { 6: null, 5: null, 4: null }; // valores antigos eram de outras dezenas
+      if (!same || c.test) c.prizes = { 6: null, 5: null, 4: null }; // valores antigos eram de outras dezenas
       c.drawn = [...r.drawn];
       [6, 5, 4].forEach(f => { if (r.prizes[f] != null) c.prizes[f] = r.prizes[f]; });
       if (r.date) c.date = r.date;
+      c.test = false;
       c.source = r.official ? 'Fonte: Caixa.' : `Fonte: ${r.source}, não oficial. Confirme no site da Caixa.`;
     });
     if (note !== null) showToast(`Resultado do concurso ${c.number} preenchido!`);
@@ -118,6 +123,8 @@ export async function search(manual) {
 }
 
 // ---------- Desenho ----------
+const showsTest = c => isTestDraw(c) && !state.tickets.some(t => t.contestId === c.id && isDemoTicket(t));
+
 const evaluate = tickets => {
   const draw = getDrawStatus(store.contest().drawn);
   const set = new Set(draw.error ? [] : draw.nums);
@@ -141,8 +148,9 @@ function renderDraw(c, draw) {
     : draw.complete ? 'Conferência completa ativa!'
       : pending ? 'Use 2 números por dezena (ex.: 05)' : 'Digite as 6 dezenas sorteadas (01 a 60)';
   hint.className = draw.error ? 'txt-err' : draw.complete ? 'txt-ok' : '';
-  $('drawSource').textContent = c.source;
-  $('drawSource').classList.toggle('hidden', !c.source);
+  const note = showsTest(c) ? '🧪 Teste: dezenas digitadas antes do sorteio. O resultado real vai substituí-las.' : c.source;
+  $('drawSource').textContent = note;
+  $('drawSource').classList.toggle('hidden', !note);
   [6, 5, 4].forEach(f => {
     const inp = $(`prize${f}`);
     if (document.activeElement !== inp) inp.value = c.prizes[f] == null ? '' : formatMoney(c.prizes[f]).replace('R$ ', '');
@@ -162,14 +170,14 @@ function render() {
 
   // Faixa "quem ganhou"
   const winners = groups.filter(g => g.win);
-  const partial = draw.complete ? '' : `⏳ Parcial (${draw.nums.length} de 6) — `;
+  const partial = draw.complete ? (showsTest(c) ? '🧪 Teste — ' : '') : `⏳ Parcial (${draw.nums.length} de 6) — `;
   const banner = $('winnerBanner');
   const has = !draw.error && winners.length > 0;
   banner.className = 'winner-banner ' + (has ? 'has-winner' : 'no-winner');
   banner.textContent = draw.error ? 'Corrija as dezenas em vermelho para conferir.'
     : !draw.nums.length ? 'Digite as dezenas sorteadas acima para ver qual grupo ganhou.'
       : has ? `${partial}🏆 Premiado${winners.length > 1 ? 's' : ''}: ${winners.map(g => `${g.emoji} ${g.label}`).join(', ')}!`
-        : draw.complete ? 'Nenhum grupo atingiu 4 ou mais acertos.'
+        : draw.complete ? `${partial}Nenhum grupo atingiu 4 ou mais acertos.`
           : `${partial}ainda sem 4 acertos. Complete as 6 dezenas para o resultado final.`;
 
   $('groupSummaryGrid').replaceChildren(...groups.map(g => {
@@ -257,6 +265,7 @@ function copySummary() {
   const lines = [`🍀 *CONFERÊNCIA — ${filter === 'todos' ? 'GERAL (Todos os Grupos)' : store.group(filter).label.toUpperCase()}*`,
     `📅 ${contestTitle(c)}${c.date ? ` (${formatDate(c.date)})` : ''}`];
   if (items.some(x => isDemoTicket(x.ticket))) lines.push('⚠️ *EXEMPLO:* contém jogos de demonstração, não é resultado real.');
+  if (showsTest(c)) lines.push('🧪 *TESTE:* dezenas digitadas antes do sorteio. Não é o resultado real.');
   if (!draw.complete) lines.push(`⏳ *RESULTADO PARCIAL:* faltam ${6 - draw.nums.length} dezena(s).`);
   lines.push(`🎱 Dezenas sorteadas: ${draw.nums.map(pad2).join(' - ')}`, `🎟️ Cartões conferidos: ${items.length}`, '');
 

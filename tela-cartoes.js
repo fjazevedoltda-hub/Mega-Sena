@@ -1,11 +1,11 @@
 // Aba Cartões: busca, edição, troca de grupo, recibo e exclusão.
-import { pad2, drawHappened, parseNumberString, validateNumbers } from './calc.js';
+import { pad2, isTestDraw, parseNumberString, validateNumbers } from './calc.js';
 import { newId, isDemoTicket } from './dados.js';
 import { $, el, button, field, escapeHtml, openModal, closeLayer, showToast, formatDezenasField, renderFilterBar, plural, formatDate } from './ui.js';
 import { state, store, commit, saveOrWarn, confirmUnusual, onRender, hasPhoto, loadPhoto, cleanPhotos, contestTitle } from './nucleo.js';
 import { openViewer } from './visor.js';
 import { buildReport } from './relatorio.js';
-import { deliver } from './arquivos.js';
+import { deliver, pdfFile, nowText } from './arquivos.js';
 
 export function initCartoes() {
   $('searchTicketsInput').addEventListener('input', render);
@@ -33,12 +33,10 @@ function openPdf() {
     closeLayer();
     const bytes = buildReport({
       contestTitle: contestTitle(c), dateText: formatDate(c.date), sections: chosen,
-      drawn: drawHappened(c) ? c.drawn : null, // dezenas de teste não entram antes do sorteio
-      generatedAt: new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+      drawn: isTestDraw(c) ? null : c.drawn, // dezenas de teste não entram antes do sorteio
+      generatedAt: nowText()
     });
-    const slug = s => s.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, ' ').trim().toLowerCase().replace(/ /g, '-');
-    const name = ['jogos', c.number && `concurso-${c.number}`, slug(pick.value === 'todos' ? 'todos os grupos' : chosen[0].label)].filter(Boolean).join('-');
-    deliver(new File([bytes], `${name}.pdf`, { type: 'application/pdf' }), () => showToast('PDF pronto!'));
+    deliver(pdfFile(bytes, 'jogos', c.number && `concurso-${c.number}`, pick.value === 'todos' ? 'todos os grupos' : chosen[0].label), () => showToast('PDF pronto!'));
   }));
   openModal('PDF dos jogos', wrap);
 }

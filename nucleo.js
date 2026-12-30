@@ -23,6 +23,7 @@ export const contestChanged = () => contestListeners.forEach(fn => fn());
 export function commit(change) {
   const activeBefore = store.contest().id;
   const res = store.commit(change);
+  if (res.conflict) { syncFromStorage(true); return null; }
   renderAll();
   if (store.contest().id !== activeBefore) contestChanged();
   if (!res.ok) {
@@ -34,10 +35,20 @@ export function commit(change) {
   return res.photosRemoved ? ` Memória cheia: ${res.photosRemoved} foto(s) antiga(s) removida(s).` : '';
 }
 
+// Relê os dados quando outra aba ou janela do app gravou algo.
+export function syncFromStorage(lostAction) {
+  if (!store.changedElsewhere()) return;
+  store.load();
+  renderAll();
+  contestChanged();
+  showToast(lostAction ? 'Os dados mudaram em outra janela do app. A tela foi atualizada: repita a última ação.' : 'Dados atualizados a partir de outra janela do app.', 5000);
+}
+
 // Para gravações secundárias (dezenas, preferências): avisa se falhar, sem interromper.
 export function saveOrWarn() {
-  const ok = store.save().ok;
-  if (!ok) showToast('⚠️ Não foi possível salvar na memória do navegador. Faça um backup.', 5000);
+  const { ok, conflict } = store.save();
+  if (conflict) syncFromStorage(true);
+  else if (!ok) showToast('⚠️ Não foi possível salvar na memória do navegador. Faça um backup.', 5000);
   return ok;
 }
 
@@ -103,6 +114,15 @@ export async function moveInlinePhotos() {
     photoLinked(id);
   }
   if (moved) renderAll();
+}
+
+// Fotos que chegam em um backup vão direto para o IndexedDB, sem passar pelo localStorage (que é pequeno).
+export async function adoptPhotos(tickets) {
+  for (const photo of new Set(tickets.map(t => t.photo).filter(Boolean))) {
+    const id = await savePhoto(photo);
+    if (!id) return; // sem IndexedDB: as restantes seguem embutidas
+    tickets.forEach(t => { if (t.photo === photo) { t.photoId = id; delete t.photo; } });
+  }
 }
 
 // Apaga fotos que não pertencem mais a nenhum cartão.
