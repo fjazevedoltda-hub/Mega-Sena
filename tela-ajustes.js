@@ -34,7 +34,7 @@ export function initAjustes() {
     if (c.drawn.some(Boolean) && c.drawn.join() !== DEMO_DRAWN.join() && !confirm('As dezenas sorteadas deste concurso serão trocadas pelas do exemplo. Continuar?')) return;
     const note = commit(s => {
       s.tickets = createDemoTickets(c.id, s.groups);
-      Object.assign(c, { drawn: [...DEMO_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '', test: false });
+      Object.assign(c, { drawn: [...DEMO_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '', test: false, confirmed: false });
     });
     if (note !== null) showToast('Exemplos carregados!');
   });

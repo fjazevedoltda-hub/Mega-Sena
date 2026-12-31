@@ -1,5 +1,5 @@
 // Aba Conferir: dezenas sorteadas, busca do resultado, placar e ranking.
-import { pad2, missingPrizes, getDrawStatus, drawHappened, isTestDraw, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
+import { pad2, missingPrizes, getDrawStatus, drawHappened, isTestDraw, canConfirmDraw, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
 import { EMPTY_DRAWN, isDemoTicket, dropDemo } from './dados.js';
 import { $, el, button, escapeHtml, showToast, renderFilterBar, copyText, formatDate, plural } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, onContestChange, hasPhoto, contestTitle } from './nucleo.js';
@@ -37,11 +37,13 @@ export function initConferir() {
     const c = store.contest();
     if (!c.drawn.some(Boolean) && !Object.values(c.prizes).some(v => v != null)) return;
     if (drawHappened(c)) clearedByUser.add(c.id); // limpar um teste antes do sorteio não pausa a busca
-    Object.assign(c, { drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '', test: false });
+    Object.assign(c, { drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '', test: false, confirmed: false });
+    differs.delete(c.id);
     saveOrWarn();
     render();
     showToast('Dezenas e valores dos prêmios apagados.');
   });
+  $('btnConfirmDraw').addEventListener('click', toggleConfirm);
   $('btnFetchResult').addEventListener('click', () => search(true));
   [6, 5, 4].forEach(f => {
     const inp = $(`prize${f}`);
@@ -74,6 +76,8 @@ function setDigit(i, v) {
   if (c.source) c.prizes = { 6: null, 5: null, 4: null }; // os valores eram do resultado buscado
   c.source = '';
   c.test = !drawHappened(c);
+  c.confirmed = false; // são outros números: vale confirmar de novo
+  differs.delete(c.id);
   saveOrWarn();
   render();
 }
@@ -82,7 +86,7 @@ function setDigit(i, v) {
 // Automática: depois da data, com o sorteio vazio ou só com dezenas de teste.
 // O que foi digitado depois do sorteio nunca é trocado sem confirmação.
 // Os valores costumam sair depois das dezenas: se faltar o de uma faixa premiada, volta a consultar.
-const warnedDiff = new Set();
+const differs = new Map(); // concurso → dezenas da fonte, quando diferem das digitadas
 function needsPrizes(c) {
   const draw = getDrawStatus(c.drawn);
   if (!draw.complete || isTestDraw(c)) return false;
@@ -90,16 +94,37 @@ function needsPrizes(c) {
   const mine = state.tickets.filter(t => t.contestId === c.id && !isDemoTicket(t));
   return missingPrizes(sumPrizes(mine.map(t => evaluateNumbers(t.numbers, set))), c.prizes) !== '';
 }
-function fillPrizes(c, r) {
-  const drawn = getDrawStatus(c.drawn).nums.map(pad2).sort().join();
-  if (drawn !== r.drawn.join()) {
-    if (!warnedDiff.has(c.id)) showToast(`⚠️ A fonte consultada mostra outras dezenas: ${r.drawn.join(' ')}. Confira o resultado oficial.`, 8000);
-    warnedDiff.add(c.id);
+// Resultado digitado à mão: continua sendo comparado com a fonte.
+const isManual = c => !c.source && !isTestDraw(c) && getDrawStatus(c.drawn).complete;
+
+const sourceText = r => r.official ? 'Fonte: Caixa.' : `Fonte: ${r.source}, não oficial. Confirme no site da Caixa.`;
+
+function compareWithSource(c, r) {
+  if (getDrawStatus(c.drawn).nums.map(pad2).sort().join() !== r.drawn.join()) {
+    differs.set(c.id, r.drawn.join(' '));
+    render();
     return;
   }
-  if (![6, 5, 4].some(f => c.prizes[f] == null && r.prizes[f] != null)) return;
-  const note = commit(() => { [6, 5, 4].forEach(f => { if (c.prizes[f] == null) c.prizes[f] = r.prizes[f]; }); });
-  if (note !== null) showToast('Valores dos prêmios preenchidos!');
+  differs.delete(c.id);
+  const manual = !c.source;
+  const missing = [6, 5, 4].filter(f => c.prizes[f] == null && r.prizes[f] != null);
+  if (!manual && !missing.length) return;
+  const note = commit(() => {
+    missing.forEach(f => { c.prizes[f] = r.prizes[f]; });
+    if (manual) Object.assign(c, { source: sourceText(r), confirmed: false });
+  });
+  if (note !== null) showToast(missing.length ? 'Valores dos prêmios preenchidos!' : 'As dezenas digitadas conferem com a fonte consultada.');
+}
+
+function toggleConfirm() {
+  const c = store.contest();
+  if (c.confirmed) {
+    if (commit(() => Object.assign(c, { confirmed: false, test: true })) !== null) showToast('As dezenas voltaram a ser um teste.');
+    return;
+  }
+  if (!canConfirmDraw(c)) return;
+  if (!confirm(`${c.drawn.join('  ')}\n\nVocê conferiu estas dezenas no site da Caixa?\n\nConfirmar libera os PDFs com acertos e prêmios.`)) return;
+  if (commit(() => Object.assign(c, { confirmed: true, test: false })) !== null) showToast('Resultado confirmado. Os PDFs já saem com os acertos.');
 }
 
 export async function search(manual) {
@@ -107,7 +132,7 @@ export async function search(manual) {
   const isEmpty = () => !c.drawn.some(Boolean) || isTestDraw(c);
   if (!manual) {
     const empty = isEmpty();
-    if (!c.number || !c.date || (!empty && !needsPrizes(c)) || clearedByUser.has(c.id) || !navigator.onLine) return;
+    if (!c.number || !c.date || (!empty && !needsPrizes(c) && !isManual(c)) || clearedByUser.has(c.id) || !navigator.onLine) return;
     if (!drawHappened(c)) return;
     if (Date.now() - (lastAuto.get(c.id) || 0) < (empty ? 3 : 10) * 60000) return;
     lastAuto.set(c.id, Date.now());
@@ -123,7 +148,7 @@ export async function search(manual) {
   try {
     const r = await fetchResult(c.number);
     if (!state.contests.includes(c)) return;
-    if (!manual && !isEmpty()) { fillPrizes(c, r); return; }
+    if (!manual && !isEmpty()) { compareWithSource(c, r); return; }
     const typed = getDrawStatus(c.drawn).nums.map(pad2);
     const isDemo = state.tickets.some(t => t.contestId === c.id && isDemoTicket(t));
     const same = typed.length === 6 && [...typed].sort().join() === r.drawn.join();
@@ -136,8 +161,10 @@ export async function search(manual) {
       [6, 5, 4].forEach(f => { if (r.prizes[f] != null) c.prizes[f] = r.prizes[f]; });
       if (r.date) c.date = r.date;
       c.test = false;
-      c.source = r.official ? 'Fonte: Caixa.' : `Fonte: ${r.source}, não oficial. Confirme no site da Caixa.`;
+      c.confirmed = false;
+      c.source = sourceText(r);
     });
+    differs.delete(c.id);
     if (note !== null) showToast(`Resultado do concurso ${c.number} preenchido!`);
   } catch (e) {
     if (manual) showToast('Busca: ' + e.message, 6000);
@@ -174,9 +201,16 @@ function renderDraw(c, draw) {
     : draw.complete ? 'Conferência completa ativa!'
       : pending ? 'Use 2 números por dezena (ex.: 05)' : 'Digite as 6 dezenas sorteadas (01 a 60)';
   hint.className = draw.error ? 'txt-err' : draw.complete ? 'txt-ok' : '';
-  const note = showsTest(c) ? '🧪 Teste: dezenas digitadas antes do sorteio. O resultado real vai substituí-las.' : c.source;
+  const canConfirm = showsTest(c) && canConfirmDraw(c);
+  const note = showsTest(c) ? '🧪 Teste: dezenas digitadas antes do sorteio. O resultado real vai substituí-las.'
+    : differs.has(c.id) && !c.source ? `⚠️ A fonte consultada mostra ${differs.get(c.id)}. Confira no site da Caixa; para trocar, toque em Buscar resultado.`
+      : c.confirmed ? '✓ Digitado e confirmado por você.' : c.source;
   $('drawSource').textContent = note;
-  $('drawSource').classList.toggle('hidden', !note);
+  $('drawSourceRow').classList.toggle('hidden', !note);
+  const btn = $('btnConfirmDraw');
+  btn.textContent = c.confirmed ? 'Desfazer' : 'É o resultado oficial';
+  btn.classList.toggle('undo', c.confirmed);
+  btn.classList.toggle('hidden', !canConfirm && !c.confirmed);
   [6, 5, 4].forEach(f => {
     const inp = $(`prize${f}`);
     if (document.activeElement !== inp) inp.value = c.prizes[f] == null ? '' : formatMoney(c.prizes[f]).replace('R$ ', '');

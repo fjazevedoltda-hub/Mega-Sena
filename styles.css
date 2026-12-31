@@ -1038,6 +1038,9 @@ button { font-family: inherit; }
 }
 .slip-cell.selected { background: radial-gradient(circle closest-side, #065f46 94%, transparent); color: #fff; font-weight: 800; }
 #btnPdf { margin-bottom: 12px; }
+.draw-source-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.draw-source-row .btn-notice { flex-shrink: 0; max-width: 45%; background: #065f46; }
+.draw-source-row .btn-notice.undo { background: #475569; }
 #cartoesList .tags-row { margin: 6px 0 10px; }
 #modalBody p { margin-bottom: 12px; }
 #reviewAiNote { margin-bottom: 10px; }

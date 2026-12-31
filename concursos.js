@@ -51,8 +51,9 @@ function openForm(contest) {
     const note = commit(s => {
       if (contest) {
         // Trocar o número invalida o resultado que veio do número antigo.
-        if (contest.number !== number && contest.source) {
-          Object.assign(contest, { drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '' });
+        if (contest.confirmed && contest.date !== fields.date) Object.assign(contest, { confirmed: false, test: true });
+        if (contest.number !== number && (contest.source || contest.confirmed)) {
+          Object.assign(contest, { drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '', test: false, confirmed: false });
         }
         Object.assign(contest, fields);
       } else {

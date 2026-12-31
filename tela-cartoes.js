@@ -1,5 +1,5 @@
 // Aba Cartões: busca, edição, troca de grupo, recibo e exclusão.
-import { pad2, isTestDraw, parseNumberString, validateNumbers } from './calc.js';
+import { pad2, isTestDraw, sourceWarning, parseNumberString, validateNumbers } from './calc.js';
 import { newId, isDemoTicket } from './dados.js';
 import { $, el, button, field, escapeHtml, openModal, closeLayer, showToast, formatDezenasField, renderFilterBar, plural, formatDate } from './ui.js';
 import { state, store, commit, saveOrWarn, confirmUnusual, onRender, hasPhoto, loadPhoto, cleanPhotos, contestTitle } from './nucleo.js';
@@ -35,6 +35,7 @@ function openPdf() {
     closeLayer();
     const bytes = buildReport({
       contestTitle: contestTitle(c), dateText: formatDate(c.date), sections: chosen, separate: separate.checked,
+      warning: sourceWarning(c),
       drawn: isTestDraw(c) ? null : c.drawn, // dezenas de teste não entram antes do sorteio
       generatedAt: nowText()
     });

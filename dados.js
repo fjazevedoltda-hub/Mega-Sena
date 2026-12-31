@@ -1,7 +1,7 @@
 // Modelo de dados, migração das versões antigas e gravação. Não depende da tela.
 import { validateNumbers, pad2 } from './calc.js';
 
-export const APP_VERSION = '3.9.1';
+export const APP_VERSION = '4.0';
 export const STORAGE_KEY = 'mega_virada_app_v1'; // mesma chave desde a versão 1: os jogos continuam no lugar
 export const RECOVERY_KEY = 'mega_virada_app_v1_recuperacao';
 
@@ -30,7 +30,8 @@ export function newContest(fields) {
   return {
     id: newId('c'), number: '', name: 'Mega-Sena', date: '',
     drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '',
-    test: false, // dezenas digitadas antes do sorteio
+    test: false,      // dezenas digitadas antes do sorteio
+    confirmed: false, // digitadas à mão e confirmadas pelo usuário como resultado oficial
     pools: {}, // id do grupo → bolão; só existe depois de usado
     ...fields
   };
@@ -142,6 +143,7 @@ export function sanitizeContest(c) {
     prizes: { 6: centsOrNull(prizes[6]), 5: centsOrNull(prizes[5]), 4: centsOrNull(prizes[4]) },
     source: text(c.source, 120),
     test: c.test === true,
+    confirmed: c.confirmed === true,
     pools: Object.fromEntries(Object.entries(pools).map(([g, p]) => [g, sanitizePool(p)]))
   };
 }
@@ -262,7 +264,7 @@ export function mergeBackup(state, backup) {
       mine = { ...bc, pools: {}, id: state.contests.some(c => c.id === bc.id) ? newId('c') : bc.id };
       state.contests.push(mine);
     } else if (!mine.drawn.some(Boolean)) {
-      Object.assign(mine, { drawn: bc.drawn, prizes: bc.prizes, source: bc.source, test: bc.test });
+      Object.assign(mine, { drawn: bc.drawn, prizes: bc.prizes, source: bc.source, test: bc.test, confirmed: bc.confirmed });
     }
     contestMap.set(oldId, mine.id);
     pools.forEach(([g, p]) => {

@@ -1,5 +1,5 @@
 // Aba Bolão: participantes, cotas, pagamentos e rateio do prêmio por grupo.
-import { poolSummary, missingPrizes, isTestDraw, formatMoney, parseMoney, prizeParts } from './calc.js';
+import { poolSummary, missingPrizes, isTestDraw, sourceWarning, formatMoney, parseMoney, prizeParts } from './calc.js';
 import { newId, isDemoTicket } from './dados.js';
 import { $, el, button, field, openModal, closeLayer, showToast, copyText, plural, formatDate } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, contestTitle } from './nucleo.js';
@@ -143,6 +143,7 @@ function openPoolPdf() {
         tickets: [...tickets].sort((a, b) => a.createdAt - b.createdAt),
         contestTitle: contestTitle(c), dateText: formatDate(c.date),
         drawn: isTestDraw(c) ? null : c.drawn, // dezenas de teste não entram
+        warning: sourceWarning(c),
         generatedAt: nowText()
       });
       deliver(pdfFile(bytes, 'bolao', c.number && `concurso-${c.number}`, g.label), () => showToast('PDF pronto!'));
@@ -163,7 +164,7 @@ function resultPdf() {
   const bytes = buildResultReport({
     label: g.label, tickets, sum, prizes: c.prizes, drawn: c.drawn,
     contestTitle: contestTitle(c), dateText: formatDate(c.date), generatedAt: nowText(),
-    warning: c.source.includes('não oficial') ? 'Resultado de fonte não oficial. Confirme no site da Caixa.' : ''
+    warning: sourceWarning(c)
   });
   deliver(pdfFile(bytes, 'resultado', c.number && `concurso-${c.number}`, g.label), () => showToast('PDF pronto!'));
 }

@@ -66,9 +66,21 @@ export function drawTime(date) {
 }
 export const drawHappened = contest => !contest.date || Date.now() >= drawTime(contest.date);
 
-// Dezenas digitadas antes do sorteio são um teste, não um resultado.
+const drawDayStarted = contest => !contest.date || Date.now() >= new Date(`${contest.date}T00:00:00-03:00`).getTime();
+
+// Dezenas digitadas antes do sorteio são um teste, não um resultado, a menos que o usuário confirme.
 export const isTestDraw = contest =>
-  contest.drawn.some(Boolean) && (contest.test === true || !drawHappened(contest));
+  contest.drawn.some(Boolean) && !contest.confirmed && (contest.test === true || !drawHappened(contest));
+
+// O usuário só pode confirmar a partir do dia do sorteio, com as 6 dezenas válidas.
+export const canConfirmDraw = contest =>
+  isTestDraw(contest) && drawDayStarted(contest) && getDrawStatus(contest.drawn).complete;
+
+// Aviso sobre a origem do resultado, usado nos PDFs.
+export function sourceWarning(contest) {
+  if (!contest.source) return 'Resultado digitado manualmente. Confirme no site da Caixa.';
+  return contest.source.includes('não oficial') ? 'Resultado de fonte não oficial. Confirme no site da Caixa.' : '';
+}
 
 // Uma aposta de N dezenas equivale a C(N,6) jogos simples:
 // com k acertos, C(k,j) * C(N-k, 6-j) deles têm exatamente j acertos.

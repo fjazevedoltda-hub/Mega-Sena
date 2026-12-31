@@ -14,7 +14,7 @@ const many = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : v
 const countGames = tickets => tickets.reduce((a, t) => a + comb(t.numbers.length, 6), 0);
 
 // drawn só deve vir se o sorteio já aconteceu.
-function createReport({ hideDrawn = false, title, contestTitle, dateText, drawn, generatedAt }) {
+function createReport({ hideDrawn = false, warning = '', title, contestTitle, dateText, drawn, generatedAt }) {
   const doc = createPdf(`${title} - ${contestTitle}`);
   const draw = getDrawStatus(drawn || []);
   const set = draw.complete ? new Set(draw.nums) : null;
@@ -32,6 +32,7 @@ function createReport({ hideDrawn = false, title, contestTitle, dateText, drawn,
         doc.text('Dezenas sorteadas:', M, rep.y + 12, { size: 10, bold: true });
         numbers(draw.nums, M + NUM_X, rep.y, null);
         rep.y += LINE + 4;
+        if (warning) rep.note(warning, { fill: AMBER, bold: true });
       }
     },
     // Garante espaço para um bloco; se não couber, continua na próxima folha.

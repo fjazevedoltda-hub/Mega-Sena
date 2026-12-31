@@ -138,6 +138,29 @@ test('dezenas digitadas antes do sorteio são teste, inclusive depois da data', 
   assert.equal(calc.isTestDraw(c({ date: '2999-01-01' })), true);
   assert.equal(calc.isTestDraw(c({ date: '2999-01-01', drawn: ['', '', '', '', '', ''] })), false);
   assert.equal(dados.sanitizeContest({ test: true }).test, true);
+  assert.equal(calc.isTestDraw(c({ date: '2999-01-01', test: true, confirmed: true })), false);
+  assert.equal(dados.sanitizeContest({ confirmed: true }).confirmed, true);
+  assert.equal(dados.sanitizeContest({}).confirmed, false, 'dados antigos: não confirmado');
+});
+test('confirmar resultado: só a partir do dia do sorteio e com 6 dezenas válidas', () => {
+  const real = Date.now;
+  const can = (time, o = {}) => {
+    Date.now = () => new Date(time).getTime();
+    try { return calc.canConfirmDraw({ date: '2027-01-01', drawn: ['01', '02', '03', '04', '05', '06'], test: true, confirmed: false, ...o }); } finally { Date.now = real; }
+  };
+  assert.equal(can('2026-12-31T23:59:00-03:00'), false);
+  assert.equal(can('2027-01-01T00:01:00-03:00'), true);
+  assert.equal(can('2027-01-01T12:00:00-03:00', { drawn: ['01', '02', '03', '04', '05', ''] }), false);
+  assert.equal(can('2027-01-01T12:00:00-03:00', { drawn: ['01', '02', '03', '04', '05', '05'] }), false);
+  assert.equal(can('2027-01-01T12:00:00-03:00', { confirmed: true }), false);
+});
+test('PDF identifica a origem do resultado', () => {
+  assert.match(calc.sourceWarning({ source: '' }), /digitado manualmente/);
+  assert.match(calc.sourceWarning({ source: 'Fonte: API, não oficial.' }), /não oficial/);
+  assert.equal(calc.sourceWarning({ source: 'Fonte: Caixa.' }), '');
+  const make = drawn => Buffer.from(buildReport({ contestTitle: 'X', dateText: '', generatedAt: '', warning: 'AVISO', drawn, sections: [{ label: 'A', tickets: [ticket()] }] })).toString('latin1');
+  assert.ok(make(['01', '02', '03', '04', '05', '06']).includes('(AVISO) Tj'));
+  assert.ok(!make(null).includes('AVISO'), 'sem resultado não há aviso');
 });
 test('dados danificados: guarda cópia e não sobrescreve', () => {
   const { st, store } = load('{"tickets":[{');
