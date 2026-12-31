@@ -3,7 +3,7 @@ import { pad2 } from './calc.js';
 import { buildBackup, parseBackup, freshTickets, mergeBackup, replaceWithBackup, markBackedUp, pendingBackup, isDemoTicket } from './dados.js';
 import { $, el, button, openModal, closeLayer, showToast, plural } from './ui.js';
 import { deliver } from './arquivos.js';
-import { state, commit, saveOrWarn, onRender, renderAll, hasPhoto, loadPhoto, moveInlinePhotos, adoptPhotos, photoLinked, cleanPhotos } from './nucleo.js';
+import { state, commit, saveOrWarn, onRender, renderAll, hasPhoto, loadPhoto, moveInlinePhotos, adoptPhotos, dropMissingPhotos, photoLinked, cleanPhotos } from './nucleo.js';
 
 let snoozedAt = -1; // quantidade pendente quando o usuário tocou em "Depois"
 
@@ -85,6 +85,7 @@ function openImport(backup) {
     closeLayer();
     if (backup.tickets.some(t => t.photo)) showToast('Importando as fotos...', 60000);
     await adoptPhotos(backup.tickets);
+    await dropMissingPhotos(backup.tickets);
     const note = commit(change);
     backup.tickets.forEach(t => photoLinked(t.photoId));
     if (note !== null) {

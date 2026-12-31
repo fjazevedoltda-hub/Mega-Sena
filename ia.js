@@ -22,10 +22,13 @@ export function errorMessage(status, apiMsg) {
   return `erro HTTP ${status}${apiMsg ? ` (${apiMsg.slice(0, 90)})` : ''}.`;
 }
 
-// Limite de tempo + troca automática se o modelo escolhido não existir mais (404).
+// Limite de tempo + outro modelo quando o escolhido não existe mais (404), está sem cota (429) ou
+// sobrecarregado (500/503). "model" é o que vale lembrar: só muda se o escolhido deixou de existir.
 async function request(key, preferred, body, controller = new AbortController()) {
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, TIMEOUT_MS);
+  let gone = false;
+  let failure = null;
   const models = [preferred, ...GEMINI_MODELS.filter(m => m !== preferred)];
   try {
     for (let i = 0; i < models.length; i++) {
@@ -35,12 +38,17 @@ async function request(key, preferred, body, controller = new AbortController())
         body: JSON.stringify(body),
         signal: controller.signal
       });
-      if (res.ok) return { model: models[i], data: await res.json() };
-      if (res.status === 404 && i < models.length - 1) continue;
+      if (res.ok) return { model: gone ? models[i] : preferred, data: await res.json() };
+      if (i === 0) gone = res.status === 404;
       let apiMsg = '';
       try { apiMsg = (await res.json()).error.message || ''; } catch (e) { /* sem detalhe */ }
-      throw Object.assign(new Error(errorMessage(res.status, apiMsg)), { friendly: true });
+      // O motivo mais útil é o primeiro que não seja "modelo não existe".
+      if (!failure || failure.status === 404) {
+        failure = Object.assign(new Error(errorMessage(res.status, apiMsg)), { friendly: true, status: res.status });
+      }
+      if (![404, 429, 500, 503].includes(res.status)) throw failure;
     }
+    throw failure;
   } catch (err) {
     if (timedOut) throw new Error('a IA demorou demais para responder.');
     if (err.friendly) throw err;

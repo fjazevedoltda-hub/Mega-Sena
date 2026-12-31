@@ -5,8 +5,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import * as calc from './calc.js';
 import * as dados from './dados.js';
 import { parseResult, pickResult } from './resultado.js';
-import { parseAnswer } from './ia.js';
-import { buildReport, buildPoolReport } from './relatorio.js';
+import { parseAnswer, readReceipt } from './ia.js';
+import { buildReport, buildPoolReport, buildResultReport } from './relatorio.js';
 import { toWinAnsi, fitText, textWidth } from './pdf.js';
 
 const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -214,7 +214,50 @@ test('lembrete de backup conta só o que mudou', () => {
   assert.equal(dados.pendingBackup(load().state).tickets, 0, 'exemplos não contam');
 });
 
+test('backup: juntar muitos grupos não perde nenhum ao reabrir', () => {
+  const a = load({ tickets: [ticket()] });
+  const b = load({ tickets: [] });
+  for (let i = 0; i < 15; i++) dados.addGroup(a.state, `A${i}`, '👥');
+  for (let i = 0; i < 10; i++) {
+    const g = dados.addGroup(b.state, `B${i}`, '👥');
+    b.state.tickets.push(ticket({ id: `b${i}`, group: g.id, numbers: [1, 2, 3, 4, 5, 10 + i], contestId: dados.DEFAULT_CONTEST_ID }));
+  }
+  const file = dados.parseBackup(JSON.stringify(dados.buildBackup(b.state)));
+  a.store.commit(s => dados.mergeBackup(s, file));
+  const before = a.state.tickets.map(t => a.store.group(t.group).label);
+  a.store.load();
+  assert.equal(a.state.groups.length, 28);
+  assert.deepEqual(a.state.tickets.map(t => a.store.group(t.group).label), before);
+});
+test('cópia de dados danificados sai sem a chave da IA', () => {
+  for (const raw of ['{"apiKey":"AQ.segredo","tickets":[{', '{"tickets":[],"apiKey" : "AIza\\"segredo', '{"apiKey":"segredo']) {
+    const out = dados.maskApiKey(raw);
+    assert.ok(!out.includes('segredo'), out);
+    assert.equal(out.includes('tickets'), raw.includes('tickets'));
+  }
+});
+
 // ---------- Resultado e IA ----------
+test('horário do sorteio em Brasília: Virada e domingo às 11h, demais dias às 21h', () => {
+  const iso = d => new Date(calc.drawTime(d)).toISOString();
+  assert.equal(iso('2027-01-01'), '2027-01-01T14:00:00.000Z');
+  assert.equal(iso('2027-01-03'), '2027-01-03T14:00:00.000Z'); // domingo
+  assert.equal(iso('2027-01-05'), '2027-01-06T00:00:00.000Z'); // terça
+});
+test('IA: troca de modelo sem cota e só esquece o modelo que deixou de existir', async () => {
+  const good = { candidates: [{ content: { parts: [{ text: '{"concurso":null,"jogos":[]}' }] } }] };
+  const run = async statuses => {
+    const real = globalThis.fetch;
+    let n = 0;
+    globalThis.fetch = async () => { const s = statuses[n++]; return { ok: s === 200, status: s, json: async () => s === 200 ? good : { error: { message: 'x' } } }; };
+    try { return { ...(await readReceipt('k', dados.GEMINI_MODELS[0], 'data:,AA')), calls: n }; } catch (e) { return { error: e.message, calls: n }; } finally { globalThis.fetch = real; }
+  };
+  assert.equal((await run([429, 200])).model, dados.GEMINI_MODELS[0]);
+  assert.equal((await run([404, 200])).model, dados.GEMINI_MODELS[1]);
+  assert.match((await run([429, 429, 429])).error, /limite de uso/);
+  assert.match((await run([404, 429, 404])).error, /limite de uso/);
+  assert.deepEqual(await run([403, 200]), { error: 'chave sem permissão para a API do Gemini.', calls: 1 });
+});
 const caixa = { numero: 3099, dataApuracao: '15/12/2026', listaDezenas: ['28', '30', '33', '43', '51', '57'], listaRateioPremio: [{ faixa: 1, valorPremio: 15317036.35 }, { faixa: 2, valorPremio: 58231.21 }, { faixa: 3, valorPremio: 795.2 }] };
 const comunidade = { concurso: 3099, data: '15/12/2026', dezenas: ['28', '30', '33', '43', '51', '57'], premiacoes: caixa.listaRateioPremio };
 test('resultado: lê os dois formatos e recusa concurso errado ou incompleto', () => {
@@ -276,7 +319,35 @@ test('PDF do bolão: participantes, pagamentos e prêmio', () => {
   assert.equal(before.match(/\/Type \/Page /g).length, 1, '40 participantes e o jogo cabem em uma folha');
   assert.ok(!/Pagou|A pagar|A receber/.test(run(null, false)), 'situação oculta quando pedido');
   const after = run(['01', '02', '03', '04', '05', '06'], true);
+  const poolPdf = (showPaid, games) => {
+    const drawn = ['01', '02', '03', '04', '05', '06'];
+    const sum = calc.poolSummary({ people, totalCents: 40000, onlyPaid: true }, games.map(t => t.numbers), drawn, { 6: 400000, 5: null, 4: null });
+    return Buffer.from(buildPoolReport({ label: 'F', tickets: games, sum, showPaid, drawn, contestTitle: 'X', dateText: '', generatedAt: '' })).toString('latin1');
+  };
+  assert.ok(!/Recebe|Sem direito|não pagou/.test(poolPdf(false, tickets)), 'não revela quem não pagou');
+  assert.equal(poolPdf(true, tickets).match(/Sem direito/g).length, 1);
+  assert.ok(poolPdf(true, []).includes('ainda não foram cadastrados'));
   assert.ok(after.includes('(Recebe R$ 100,00) Tj') && after.includes('Premiação'));
+});
+test('PDF do resultado: acertos por cartão e valor por jogador', () => {
+  const people = [{ id: '1', name: 'Ana', quotas: 2, paid: true }, { id: '2', name: 'Bia', quotas: 1, paid: true }];
+  const drawn = ['01', '02', '03', '04', '05', '06'];
+  const run = (games, prizes) => {
+    const tickets = games.map((numbers, i) => ({ label: `C${i}`, numbers, createdAt: i }));
+    const sum = calc.poolSummary({ people, totalCents: null, onlyPaid: false }, games, drawn, prizes);
+    return Buffer.from(buildResultReport({ label: 'F', tickets, sum, prizes, drawn, contestTitle: 'X', dateText: '', generatedAt: '' })).toString('latin1');
+  };
+  const games = [[1, 20, 21, 22, 23, 24], [1, 2, 3, 4, 5, 20], [1, 2, 3, 4, 20, 21, 22]];
+  const pdf = run(games, { 6: null, 5: 90000, 4: 10000 });
+  ['(1 acerto)', '(5 acertos)', '(4 acertos)', '(1 Quina: R$ 900,00)', '(3 Quadras: R$ 300,00)', '(R$ 1.200,00)', '(R$ 800,00)', '(R$ 400,00)']
+    .forEach(t => assert.ok(pdf.includes(`${t} Tj`), t));
+  assert.ok(pdf.indexOf('(C1)') < pdf.indexOf('(C2)') && pdf.indexOf('(C2)') < pdf.indexOf('(C0)'), 'mais acertos primeiro');
+  const pending = run(games, { 6: null, 5: null, 4: 10000 });
+  assert.ok(pending.includes('(Pendente de confirmação) Tj') && pending.includes('(pendente) Tj') && !pending.includes('(R$ 1.200,00)'));
+  assert.ok(pending.includes('os ganhadores e o valor da Quina.'), 'diz qual faixa falta');
+  assert.ok(pending.includes('(1 Quina: valor pendente de confirmação) Tj') && pending.includes('(3 Quadras: R$ 300,00) Tj'));
+  assert.ok(!/pendente/i.test(pdf) && !/pendente/i.test(run([games[0]], { 6: null, 5: null, 4: null })), 'sem prêmio ou com valores não há pendência');
+  assert.ok(run([games[0]], { 6: null, 5: null, 4: null }).includes('Nenhum cartão com 4 ou mais acertos'));
 });
 test('PDF: acentos ficam, emojis saem, nome comprido é cortado', () => {
   assert.equal(toWinAnsi('Bolão ⚽ do Zé'), 'Bolão do Zé');

@@ -125,6 +125,15 @@ export async function adoptPhotos(tickets) {
   }
 }
 
+// Em um backup sem fotos, o cartão só mantém a ligação se a foto existir neste aparelho.
+export async function dropMissingPhotos(tickets) {
+  if (!tickets.some(t => t.photoId)) return;
+  try {
+    const here = new Set(await listPhotoIds());
+    tickets.forEach(t => { if (t.photoId && !here.has(t.photoId)) delete t.photoId; });
+  } catch (e) { /* sem acesso às fotos agora: não desfaz ligações */ }
+}
+
 // Apaga fotos que não pertencem mais a nenhum cartão.
 export async function cleanPhotos() {
   if (store.recoveryRaw || store.blocked) return; // cartões danificados podem apontar para elas

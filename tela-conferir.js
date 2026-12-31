@@ -1,5 +1,5 @@
 // Aba Conferir: dezenas sorteadas, busca do resultado, placar e ranking.
-import { pad2, getDrawStatus, drawHappened, isTestDraw, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
+import { pad2, missingPrizes, getDrawStatus, drawHappened, isTestDraw, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
 import { EMPTY_DRAWN, isDemoTicket, dropDemo } from './dados.js';
 import { $, el, button, escapeHtml, showToast, renderFilterBar, copyText, formatDate, plural } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, onContestChange, hasPhoto, contestTitle } from './nucleo.js';
@@ -22,6 +22,9 @@ export function initConferir() {
       if (/^[7-9]$/.test(v) && !/^delete/.test(e.inputType || '')) v = '0' + v; // só pode ser 07, 08 ou 09
       setDigit(i, v);
       if (v.length === 2 && i < 5) drawInputs[i + 1].focus();
+    });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !inp.value && i > 0) { e.preventDefault(); drawInputs[i - 1].focus(); }
     });
     inp.addEventListener('blur', () => {
       if (/^[1-9]$/.test(store.contest().drawn[i])) setDigit(i, '0' + store.contest().drawn[i]);
@@ -68,6 +71,7 @@ function setFilter(f) {
 function setDigit(i, v) {
   const c = store.contest();
   c.drawn[i] = v;
+  if (c.source) c.prizes = { 6: null, 5: null, 4: null }; // os valores eram do resultado buscado
   c.source = '';
   c.test = !drawHappened(c);
   saveOrWarn();
@@ -77,13 +81,35 @@ function setDigit(i, v) {
 // ---------- Busca do resultado ----------
 // Automática: depois da data, com o sorteio vazio ou só com dezenas de teste.
 // O que foi digitado depois do sorteio nunca é trocado sem confirmação.
+// Os valores costumam sair depois das dezenas: se faltar o de uma faixa premiada, volta a consultar.
+const warnedDiff = new Set();
+function needsPrizes(c) {
+  const draw = getDrawStatus(c.drawn);
+  if (!draw.complete || isTestDraw(c)) return false;
+  const set = new Set(draw.nums);
+  const mine = state.tickets.filter(t => t.contestId === c.id && !isDemoTicket(t));
+  return missingPrizes(sumPrizes(mine.map(t => evaluateNumbers(t.numbers, set))), c.prizes) !== '';
+}
+function fillPrizes(c, r) {
+  const drawn = getDrawStatus(c.drawn).nums.map(pad2).sort().join();
+  if (drawn !== r.drawn.join()) {
+    if (!warnedDiff.has(c.id)) showToast(`⚠️ A fonte consultada mostra outras dezenas: ${r.drawn.join(' ')}. Confira o resultado oficial.`, 8000);
+    warnedDiff.add(c.id);
+    return;
+  }
+  if (![6, 5, 4].some(f => c.prizes[f] == null && r.prizes[f] != null)) return;
+  const note = commit(() => { [6, 5, 4].forEach(f => { if (c.prizes[f] == null) c.prizes[f] = r.prizes[f]; }); });
+  if (note !== null) showToast('Valores dos prêmios preenchidos!');
+}
+
 export async function search(manual) {
   const c = store.contest();
   const isEmpty = () => !c.drawn.some(Boolean) || isTestDraw(c);
   if (!manual) {
-    if (!c.number || !c.date || !isEmpty() || clearedByUser.has(c.id) || !navigator.onLine) return;
+    const empty = isEmpty();
+    if (!c.number || !c.date || (!empty && !needsPrizes(c)) || clearedByUser.has(c.id) || !navigator.onLine) return;
     if (!drawHappened(c)) return;
-    if (Date.now() - (lastAuto.get(c.id) || 0) < 180000) return;
+    if (Date.now() - (lastAuto.get(c.id) || 0) < (empty ? 3 : 10) * 60000) return;
     lastAuto.set(c.id, Date.now());
   } else if (!c.number) {
     showToast('Informe o número do concurso primeiro (toque no concurso, no topo).');
@@ -97,7 +123,7 @@ export async function search(manual) {
   try {
     const r = await fetchResult(c.number);
     if (!state.contests.includes(c)) return;
-    if (!manual && !isEmpty()) return;
+    if (!manual && !isEmpty()) { fillPrizes(c, r); return; }
     const typed = getDrawStatus(c.drawn).nums.map(pad2);
     const isDemo = state.tickets.some(t => t.contestId === c.id && isDemoTicket(t));
     const same = typed.length === 6 && [...typed].sort().join() === r.drawn.join();
@@ -198,9 +224,7 @@ function render() {
 
   renderFilterBar($('conferirFilterBar'), state.groups, state.conferirFilter, setFilter);
   const filtered = items.filter(x => state.conferirFilter === 'todos' || x.ticket.group === state.conferirFilter);
-  const weight = ev => ev.megas * 1e8 + ev.quinas * 1e4 + ev.quadras;
-  filtered.sort((a, b) => b.ev.hitsCount - a.ev.hitsCount || weight(b.ev) - weight(a.ev) ||
-    b.ticket.numbers.length - a.ticket.numbers.length || b.ticket.createdAt - a.ticket.createdAt);
+  filtered.sort(byResult);
 
   const tot = sumPrizes(filtered.map(x => x.ev));
   [['Mega', tot.megas], ['Quina', tot.quinas], ['Quadra', tot.quadras]].forEach(([n, v]) => {
@@ -212,6 +236,11 @@ function render() {
 
   $('rankingList').replaceChildren(...(filtered.length ? filtered.map(x => rankingCard(x, c, draw)) : [emptyRanking()]));
 }
+
+// Mesma ordem no ranking e no resumo do WhatsApp.
+const weight = ev => ev.megas * 1e8 + ev.quinas * 1e4 + ev.quadras;
+const byResult = (a, b) => b.ev.hitsCount - a.ev.hitsCount || weight(b.ev) - weight(a.ev) ||
+  b.ticket.numbers.length - a.ticket.numbers.length || b.ticket.createdAt - a.ticket.createdAt;
 
 function emptyRanking() {
   const d = el('div', { className: 'card empty-state' });
@@ -258,7 +287,7 @@ function copySummary() {
   const filter = state.conferirFilter;
   const items = evaluate(store.contestTickets()).items
     .filter(x => filter === 'todos' || x.ticket.group === filter)
-    .sort((a, b) => b.ev.hitsCount - a.ev.hitsCount);
+    .sort(byResult);
   const tot = sumPrizes(items.map(x => x.ev));
   const value = draw.complete ? prizeValue(tot, c.prizes) : null;
 

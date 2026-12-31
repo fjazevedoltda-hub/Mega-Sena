@@ -3,7 +3,7 @@ import { poolSummary, missingPrizes, isTestDraw, formatMoney, parseMoney, prizeP
 import { newId, isDemoTicket } from './dados.js';
 import { $, el, button, field, openModal, closeLayer, showToast, copyText, plural, formatDate } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, contestTitle } from './nucleo.js';
-import { buildPoolReport } from './relatorio.js';
+import { buildPoolReport, buildResultReport } from './relatorio.js';
 import { deliver, pdfFile, nowText } from './arquivos.js';
 
 const quotasText = n => plural(n, 'cota', 'cotas');
@@ -13,6 +13,7 @@ export function initBolao() {
   $('btnAddPerson').addEventListener('click', () => openPerson(null));
   $('btnCopyPool').addEventListener('click', copyPool);
   $('btnPoolPdf').addEventListener('click', openPoolPdf);
+  $('btnResultPdf').addEventListener('click', resultPdf);
   $('poolTotal').addEventListener('change', e => {
     const cents = parseMoney(e.target.value);
     const bad = Number.isNaN(cents);
@@ -41,7 +42,7 @@ function prizeLine({ c, sum, pool, tickets }, forSharing = false) {
   const parts = `${isTestDraw(c) ? 'Teste — ' : ''}${prizeParts(sum.won).join(' + ')}`;
   const nobody = pool.onlyPaid && pool.people.length > 0 && !pool.people.some(p => p.paid);
   if (sum.prizeCents != null) return `🏆 ${parts}: ${formatMoney(sum.prizeCents)}${nobody ? '. Ninguém está marcado como pago, então o prêmio não foi dividido.' : ''}`;
-  return forSharing ? `🏆 ${parts}. Valor a confirmar.`
+  return forSharing ? `🏆 ${parts}. Valor pendente de confirmação.`
     : `🏆 ${parts}. Falta o valor ${missingPrizes(sum.won, c.prizes)}: preencha em Conferir.`;
 }
 
@@ -64,6 +65,7 @@ function render() {
     : [el('div', { className: 'card empty-state', textContent: 'Nenhum participante ainda.' })]));
   $('btnCopyPool').disabled = !pool.people.length;
   $('btnPoolPdf').disabled = !pool.people.length;
+  $('btnResultPdf').disabled = !pool.people.length;
 }
 
 function personCard(r, person, sum) {
@@ -120,19 +122,18 @@ function copyPool() {
     ...(sum.drawComplete && isTestDraw(c) ? ['🧪 *TESTE:* dezenas digitadas antes do sorteio. Não é o resultado real.'] : []), ''];
   const withPrize = sum.drawComplete && sum.prizeCents;
   if (sum.drawComplete) lines.push(prizeLine(data, true), '');
-  sum.rows.forEach(r => lines.push(`${r.paid ? '✅' : '⏳'} ${r.name} — ${quotasText(r.quotas)}, ${formatMoney(r.owesCents)}${r.paid ? ' (pago)' : ' (a pagar)'}${withPrize ? ` → recebe *${formatMoney(r.shareCents)}*` : ''}`));
+  sum.rows.forEach(r => lines.push(`${r.paid ? '✅' : '⏳'} ${r.name} — ${quotasText(r.quotas)}, ${formatMoney(r.owesCents)}${r.paid ? ' (pago)' : ' (a pagar)'}${withPrize ? (r.shareCents ? ` → recebe *${formatMoney(r.shareCents)}*` : ' → sem direito ao prêmio') : ''}`));
   copyText(lines.join('\n'), 'Resumo do bolão copiado! Cole no WhatsApp.');
 }
 
 // ---------- PDF ----------
 function openPoolPdf() {
   const { c, tickets, sum } = current();
-  if (!tickets.length) { showToast('Este grupo ainda não tem jogos neste concurso.'); return; }
   const g = store.group(state.poolGroup);
   const wrap = el('div');
   const show = el('input', { type: 'checkbox', id: 'poolPdfPaid', checked: true });
   wrap.append(
-    el('p', { className: 'muted-note', textContent: `Bolão ${g.label}, ${contestTitle(c)}: ${plural(sum.rows.length, 'participante', 'participantes')}, cotas, valores e ${plural(tickets.length, 'cartão', 'cartões')}.` }),
+    el('p', { className: 'muted-note', textContent: `Bolão ${g.label}, ${contestTitle(c)}: ${plural(sum.rows.length, 'participante', 'participantes')}, cotas, valores e ${tickets.length ? plural(tickets.length, 'cartão', 'cartões') : 'nenhum jogo ainda'}.` }),
     el('label', { className: 'check-label', htmlFor: 'poolPdfPaid' }, show, 'Mostrar quem já pagou'),
     el('p', { className: 'muted-note', textContent: 'Desmarque se for enviar a todos e não quiser expor quem falta pagar.' }),
     button('Gerar PDF', 'btn btn-primary', () => {
@@ -147,4 +148,22 @@ function openPoolPdf() {
       deliver(pdfFile(bytes, 'bolao', c.number && `concurso-${c.number}`, g.label), () => showToast('PDF pronto!'));
     }));
   openModal('PDF do bolão', wrap);
+}
+
+function resultPdf() {
+  const { c, pool, tickets, sum } = current();
+  if (!tickets.length) { showToast('Este grupo ainda não tem jogos neste concurso.'); return; }
+  if (!sum.drawComplete || isTestDraw(c)) {
+    showToast('Disponível depois do sorteio, com as 6 dezenas preenchidas em Conferir. Dezenas de teste não valem.', 5000);
+    return;
+  }
+  if (sum.hasPrize && pool.onlyPaid && pool.people.some(p => !p.paid) &&
+      !confirm('Quem não pagou aparecerá como "sem direito" no PDF. Gerar assim mesmo?')) return;
+  const g = store.group(state.poolGroup);
+  const bytes = buildResultReport({
+    label: g.label, tickets, sum, prizes: c.prizes, drawn: c.drawn,
+    contestTitle: contestTitle(c), dateText: formatDate(c.date), generatedAt: nowText(),
+    warning: c.source.includes('não oficial') ? 'Resultado de fonte não oficial. Confirme no site da Caixa.' : ''
+  });
+  deliver(pdfFile(bytes, 'resultado', c.number && `concurso-${c.number}`, g.label), () => showToast('PDF pronto!'));
 }

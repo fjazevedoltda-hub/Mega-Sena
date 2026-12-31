@@ -1,5 +1,5 @@
 // Aba Ajustes: chave da IA, preferências, manutenção e recuperação de dados.
-import { createDemoTickets, defaultContest, isDemoTicket, dropDemo, DEMO_DRAWN, EMPTY_DRAWN } from './dados.js';
+import { maskApiKey, createDemoTickets, defaultContest, isDemoTicket, dropDemo, DEMO_DRAWN, EMPTY_DRAWN } from './dados.js';
 import { $, showToast, plural } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, renderAll, cleanPhotos } from './nucleo.js';
 import { testKey } from './ia.js';
@@ -34,7 +34,7 @@ export function initAjustes() {
     if (c.drawn.some(Boolean) && c.drawn.join() !== DEMO_DRAWN.join() && !confirm('As dezenas sorteadas deste concurso serão trocadas pelas do exemplo. Continuar?')) return;
     const note = commit(s => {
       s.tickets = createDemoTickets(c.id, s.groups);
-      Object.assign(c, { drawn: [...DEMO_DRAWN], source: '' });
+      Object.assign(c, { drawn: [...DEMO_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '', test: false });
     });
     if (note !== null) showToast('Exemplos carregados!');
   });
@@ -45,17 +45,19 @@ export function initAjustes() {
       s.tickets = [];
       s.contests = [{ ...defaultContest(), drawn: [...EMPTY_DRAWN] }];
       s.activeContestId = s.contests[0].id;
+      s.backedUp = { keys: [], pools: '' };
     });
     if (note !== null) { showToast('Todos os jogos foram apagados.'); cleanPhotos(); }
   });
 
   // Dados danificados
   $('btnDownloadRecovery').addEventListener('click', () =>
-    download(new File([store.recoveryRaw], 'mega-virada-dados-danificados.json', { type: 'application/json' })));
+    download(new File([maskApiKey(store.recoveryRaw)], 'mega-virada-dados-danificados.json', { type: 'application/json' })));
   $('btnDiscardRecovery').addEventListener('click', () => {
     if (!confirm('Descartar a cópia dos dados danificados? Baixe antes, se ainda não baixou.')) return;
-    store.discardRecovery();
+    const { ok } = store.discardRecovery();
     renderAll();
+    showToast(ok ? 'Cópia descartada. Os jogos voltam a ser salvos normalmente.' : '⚠️ Cópia descartada, mas ainda não foi possível salvar. Exporte um backup.', 5000);
   });
   onRender(render);
 }

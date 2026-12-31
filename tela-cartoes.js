@@ -52,7 +52,8 @@ export async function showTicketPhoto(t) {
 function matches(t, q) {
   if (!q) return true;
   if (t.label.toLocaleLowerCase('pt-BR').includes(q)) return true;
-  return /^[\d\s,.-]+$/.test(q) && parseNumberString(q).every(n => t.numbers.includes(n));
+  const nums = /^[\d\s,.-]+$/.test(q) ? parseNumberString(q) : [];
+  return nums.length > 0 && nums.every(n => t.numbers.includes(n));
 }
 
 function render() {

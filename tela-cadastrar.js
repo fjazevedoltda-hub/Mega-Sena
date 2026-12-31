@@ -173,7 +173,9 @@ function toJpeg(img, maxDim, quality) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', quality);
+  const url = canvas.toDataURL('image/jpeg', quality);
+  canvas.width = canvas.height = 0; // libera a memória de imagem no iPhone
+  return url;
 }
 
 async function handlePhoto(file) {

@@ -58,8 +58,13 @@ export function getDrawStatus(drawn) {
   return { nums, error, complete: !error && nums.length === 6 };
 }
 
-export const drawHappened = contest =>
-  !contest.date || Date.now() >= new Date(`${contest.date}T11:00:00`).getTime();
+// Horário de Brasília: domingos e 1º de janeiro (Mega da Virada) às 11h; demais dias às 21h.
+export function drawTime(date) {
+  const sunday = new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
+  const hour = sunday || date.endsWith('-01-01') ? '11' : '21';
+  return new Date(`${date}T${hour}:00:00-03:00`).getTime();
+}
+export const drawHappened = contest => !contest.date || Date.now() >= drawTime(contest.date);
 
 // Dezenas digitadas antes do sorteio são um teste, não um resultado.
 export const isTestDraw = contest =>

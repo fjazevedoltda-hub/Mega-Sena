@@ -1,7 +1,7 @@
 // Busca do resultado: API da Caixa e, em paralelo, uma API comunitária que espelha a Caixa.
 import { pad2 } from './calc.js';
 
-const TIMEOUT_MS = 12000;
+const TIMEOUT_MS = 20000; // a fonte reserva pode demorar para acordar
 export const SOURCES = [
   { name: 'Caixa', official: true, url: n => `https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/${n}` },
   { name: 'API comunitária', official: false, url: n => `https://loteriascaixa-api.herokuapp.com/api/megasena/${n}` }

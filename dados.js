@@ -1,13 +1,14 @@
 // Modelo de dados, migração das versões antigas e gravação. Não depende da tela.
 import { validateNumbers, pad2 } from './calc.js';
 
-export const APP_VERSION = '3.8';
+export const APP_VERSION = '3.9.1';
 export const STORAGE_KEY = 'mega_virada_app_v1'; // mesma chave desde a versão 1: os jogos continuam no lugar
 export const RECOVERY_KEY = 'mega_virada_app_v1_recuperacao';
 
 export const GROUP_COLORS = 8; // classes cor-0 a cor-7 em styles.css
 export const GROUP_EMOJIS = ['👤', '👨‍👩‍👧‍👦', '💼', '👥', '❤️', '⚽', '⛪', '🎓', '🏠', '🍻', '🏋️', '🎮', '🐾', '🚗', '🌎', '⭐'];
-export const MAX_GROUPS = 20;
+export const MAX_GROUPS = 20;        // limite ao criar pela tela
+const MAX_GROUPS_READ = 500;         // ao ler dados: só uma proteção, nunca descarta grupos reais
 export const defaultGroups = () => [
   { id: 'pessoal', label: 'Pessoal', emoji: '👤', color: 0 },
   { id: 'familia', label: 'Família', emoji: '👨‍👩‍👧‍👦', color: 1 },
@@ -118,7 +119,7 @@ export function sanitizeGroups(list) {
   (Array.isArray(list) ? list : []).filter(isObj).forEach(g => {
     const id = text(g.id, 80);
     const label = text(g.label, 20);
-    if (!id || !label || out.length >= MAX_GROUPS || out.some(x => x.id === id || sameName(x.label, label))) return;
+    if (!id || !label || out.length >= MAX_GROUPS_READ || out.some(x => x.id === id || sameName(x.label, label))) return;
     out.push({
       id, label,
       emoji: GROUP_EMOJIS.includes(g.emoji) ? g.emoji : '👥',
@@ -212,6 +213,9 @@ export function buildBackup(state) {
   };
 }
 
+// Tira a chave da IA de um texto salvo, mesmo que o JSON esteja danificado ou cortado.
+export const maskApiKey = raw => raw.replace(/("apiKey"\s*:\s*")(?:[^"\\]|\\.)*/g, '$1');
+
 export function parseBackup(textContent) {
   let parsed;
   try { parsed = JSON.parse(textContent); } catch (e) { throw new Error('o arquivo não é um backup .json válido.'); }
@@ -219,7 +223,8 @@ export function parseBackup(textContent) {
   const content = readContent(parsed);
   content.tickets = content.tickets.filter(t => !isDemoTicket(t));
   if (!content.tickets.length) throw new Error('nenhum jogo válido encontrado no arquivo.');
-  // Fotos precisam vir dentro do arquivo; uma referência ao aparelho antigo não serve aqui.
+  // A foto do arquivo ganha um id novo ao ser gravada. Sem foto no arquivo, o id é conferido em
+  // dropMissingPhotos: só fica se a foto existir neste aparelho.
   content.tickets.forEach(t => { if (t.photo) delete t.photoId; });
   return content;
 }

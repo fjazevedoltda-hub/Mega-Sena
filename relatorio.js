@@ -1,7 +1,7 @@
 // Relatórios em PDF: jogos por grupo e bolão (participantes, cotas, pagamentos e jogos).
 // Layout econômico: duas colunas, com vários grupos na mesma folha.
 import { createPdf, fitText, textWidth, PAGE } from './pdf.js';
-import { pad2, comb, getDrawStatus, evaluateNumbers, sumPrizes, formatMoney, prizeParts, PRECO_JOGO_CENTAVOS } from './calc.js';
+import { prizeValue, missingPrizes, pad2, comb, getDrawStatus, evaluateNumbers, sumPrizes, formatMoney, prizeParts, PRECO_JOGO_CENTAVOS } from './calc.js';
 
 const M = 36;            // margem
 const RIGHT = PAGE.w - M;
@@ -14,7 +14,7 @@ const many = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : v
 const countGames = tickets => tickets.reduce((a, t) => a + comb(t.numbers.length, 6), 0);
 
 // drawn só deve vir se o sorteio já aconteceu.
-function createReport({ title, contestTitle, dateText, drawn, generatedAt }) {
+function createReport({ hideDrawn = false, title, contestTitle, dateText, drawn, generatedAt }) {
   const doc = createPdf(`${title} - ${contestTitle}`);
   const draw = getDrawStatus(drawn || []);
   const set = draw.complete ? new Set(draw.nums) : null;
@@ -28,7 +28,7 @@ function createReport({ title, contestTitle, dateText, drawn, generatedAt }) {
       if (dateText) doc.text(`Sorteio: ${dateText}`, M, 46, { size: 10, fill: '#d1fae5' });
       doc.text(fitText(title, 200, 14, true), RIGHT, 36, { size: 14, bold: true, fill: '#ffffff', align: 'right' });
       rep.y = 72;
-      if (set && doc.pageCount === 1) {
+      if (set && !hideDrawn && doc.pageCount === 1) {
         doc.text('Dezenas sorteadas:', M, rep.y + 12, { size: 10, bold: true });
         numbers(draw.nums, M + NUM_X, rep.y, null);
         rep.y += LINE + 4;
@@ -71,6 +71,7 @@ function createReport({ title, contestTitle, dateText, drawn, generatedAt }) {
         doc.text(many(e.hitsCount, 'acerto', 'acertos'), x + COL_W, y + 12, { size: 8.5, bold: e.isAwarded, align: 'right', fill: e.isAwarded ? GREEN : MUTED });
       });
     },
+    numbers,
     finish() {
       for (let i = 0; i < doc.pageCount; i++) {
         doc.onPage(i);
@@ -117,12 +118,14 @@ export function buildPoolReport({ label, tickets, sum, showPaid, ...info }) {
   const rep = createReport({ title: `Bolão ${label}`, ...info });
   const { doc } = rep;
   const prize = rep.set && sum.hasPrize;
-  const shares = prize && sum.prizeCents > 0;
+  // Se só quem pagou recebe, a coluna "Recebe" revelaria quem não pagou: sem showPaid, ela sai para todos.
+  const revealing = !showPaid && sum.rows.some(r => !r.shareCents);
+  const shares = prize && sum.prizeCents > 0 && !revealing;
 
   rep.note([`Total ${formatMoney(sum.costCents)}`, many(sum.quotas, 'cota', 'cotas'),
     ...(showPaid ? [`Pago ${formatMoney(sum.paidCents)}`, `A receber ${formatMoney(sum.costCents - sum.paidCents)}`] : [])].join(' · '), { fill: INK, bold: true });
   if (rep.set) {
-    rep.note(prize ? `Premiação: ${prizeParts(sum.won).join(' + ')}${sum.prizeCents == null ? ', valor a confirmar' : `, ${formatMoney(sum.prizeCents)}`}` : 'Nenhum prêmio neste concurso.',
+    rep.note(prize ? `Premiação: ${prizeParts(sum.won).join(' + ')}${sum.prizeCents == null ? ', valor pendente de confirmação' : `, ${formatMoney(sum.prizeCents)}`}` : 'Nenhum prêmio neste concurso.',
       prize ? { fill: AMBER, bold: true } : {});
   }
 
@@ -138,11 +141,88 @@ export function buildPoolReport({ label, tickets, sum, showPaid, ...info }) {
     put(quotas, textWidth(quotas, 9.5) + 6, { fill: MUTED });
     doc.text(String(i + 1), x + 13, y + 12, { size: 8.5, fill: MUTED, align: 'right' });
     doc.text(fitText(r.name, edge - x - 18, 9.5, true), x + 18, y + 12, { size: 9.5, bold: true });
-    if (shares) doc.text(`Recebe ${formatMoney(r.shareCents)}`, x + 18, y + 24, { size: 9.5, bold: true, fill: GREEN });
+    if (shares && r.shareCents) doc.text(`Recebe ${formatMoney(r.shareCents)}`, x + 18, y + 24, { size: 9.5, bold: true, fill: GREEN });
+    else if (shares) doc.text('Sem direito ao prêmio (não pagou)', x + 18, y + 24, { size: 9, fill: MUTED });
   });
 
   rep.y += 8;
-  rep.heading(`Jogos (${tickets.length})`, many(countGames(tickets), 'jogo simples', 'jogos simples'));
-  rep.games(tickets);
+  if (tickets.length) {
+    rep.heading(`Jogos (${tickets.length})`, many(countGames(tickets), 'jogo simples', 'jogos simples'));
+    rep.games(tickets);
+  } else rep.note('Os jogos ainda não foram cadastrados.');
+  return rep.finish();
+}
+
+// Resultado do bolão: dezenas sorteadas, prêmio por jogador e acertos por cartão.
+export function buildResultReport({ label, tickets, sum, prizes, ...info }) {
+  const rep = createReport({ title: `Resultado do bolão ${label}`, hideDrawn: true, ...info });
+  const { doc, set } = rep;
+  const cards = tickets.map(t => ({ ...t, e: evaluateNumbers(t.numbers, set) }));
+  const order = e => e.megas * 1e8 + e.quinas * 1e4 + e.quadras;
+  cards.sort((a, b) => b.e.hitsCount - a.e.hitsCount || order(b.e) - order(a.e) || a.createdAt - b.createdAt);
+
+  if (info.warning) rep.note(info.warning, { fill: AMBER, bold: true });
+
+  const missing = missingPrizes(sum.won, prizes);
+
+  // Dezenas sorteadas em destaque
+  rep.y += 8;
+  doc.text('Dezenas sorteadas', M, rep.y + 19, { size: 12, bold: true });
+  [...set].sort((a, b) => a - b).forEach((n, i) => {
+    const cx = M + 145 + i * 38;
+    doc.circle(cx, rep.y + 15, 14.5, { fill: GREEN });
+    doc.text(pad2(n), cx, rep.y + 20, { size: 14, bold: true, align: 'center', fill: '#ffffff' });
+  });
+  rep.y += 38;
+
+  // Resumo do prêmio
+  rep.heading('Prêmio do bolão', `${many(tickets.length, 'cartão', 'cartões')} · ${many(sum.quotas, 'cota', 'cotas')}`);
+  if (!sum.hasPrize) rep.note('Nenhum cartão com 4 ou mais acertos.');
+  else {
+    [[6, 'megas', 'Sena (6 acertos)'], [5, 'quinas', 'Quina (5 acertos)'], [4, 'quadras', 'Quadra (4 acertos)']].forEach(([f, key, nome]) => {
+      const qtd = sum.won[key];
+      if (!qtd) return;
+      rep.need(LINE);
+      const known = prizes[f] != null;
+      doc.text(nome, M, rep.y + 12, { size: 10 });
+      doc.text(known ? `${qtd} x ${formatMoney(prizes[f])}` : `${qtd} x valor pendente`, M + 300, rep.y + 12, { size: 10, fill: MUTED, align: 'right' });
+      doc.text(known ? formatMoney(qtd * prizes[f]) : 'pendente', RIGHT, rep.y + 12, { size: 10, align: 'right' });
+      rep.y += LINE;
+      doc.line(M, rep.y, RIGHT, rep.y, RULE, 0.4);
+    });
+    doc.text('Total do bolão', M, rep.y + 15, { size: 12, bold: true });
+    doc.text(sum.prizeCents == null ? 'Pendente de confirmação' : formatMoney(sum.prizeCents), RIGHT, rep.y + 15, { size: 13, bold: true, align: 'right', fill: missing ? AMBER : GREEN });
+    rep.y += 22;
+    if (missing) {
+      rep.note(`Valor pendente de confirmação: falta a Caixa divulgar os ganhadores e o valor ${missing}.`, { fill: AMBER, bold: true });
+      rep.note('Gere este PDF de novo depois da divulgação para ver o valor de cada jogador.');
+    }
+  }
+
+  // Valor por jogador
+  rep.y += 6;
+  rep.heading(`Valor por jogador (${sum.rows.length})`);
+  rep.grid(sum.rows, () => LINE, (r, i, x, y) => {
+    const value = !sum.hasPrize ? formatMoney(0) : sum.prizeCents == null ? 'pendente' : r.shareCents ? formatMoney(r.shareCents) : 'sem direito';
+    doc.text(value, x + COL_W, y + 12, { size: 10, bold: true, align: 'right', fill: r.shareCents ? GREEN : MUTED });
+    const edge = x + COL_W - textWidth(value, 10, true) - 10;
+    const quotas = many(r.quotas, 'cota', 'cotas');
+    doc.text(quotas, edge, y + 12, { size: 9, fill: MUTED, align: 'right' });
+    doc.text(String(i + 1), x + 13, y + 12, { size: 8.5, fill: MUTED, align: 'right' });
+    doc.text(fitText(r.name, edge - textWidth(quotas, 9) - 6 - x - 18, 10, true), x + 18, y + 12, { size: 10, bold: true });
+  });
+
+  // Acertos por cartão
+  rep.y += 6;
+  rep.heading(`Cartões jogados (${cards.length})`, 'do maior para o menor número de acertos');
+  rep.grid(cards, t => Math.ceil(t.numbers.length / PER_LINE) * LINE + (t.e.isAwarded ? 13 : 0), (t, i, x, y) => {
+    doc.text(String(i + 1), x + 13, y + 12, { size: 8.5, fill: MUTED, align: 'right' });
+    doc.text(fitText(t.label, NUM_X - 21, 9.5, t.e.isAwarded), x + 18, y + 12, { size: 9.5, bold: t.e.isAwarded });
+    rep.numbers(t.numbers, x + NUM_X, y, set);
+    doc.text(many(t.e.hitsCount, 'acerto', 'acertos'), x + COL_W, y + 12, { size: 8.5, bold: t.e.isAwarded, align: 'right', fill: t.e.isAwarded ? GREEN : MUTED });
+    if (!t.e.isAwarded) return;
+    const value = prizeValue(t.e, prizes);
+    doc.text(`${prizeParts(t.e).join(' + ')}: ${value == null ? 'valor pendente de confirmação' : formatMoney(value)}`, x + 18, y + Math.ceil(t.numbers.length / PER_LINE) * LINE + 8, { size: 9.5, bold: true, fill: AMBER });
+  });
   return rep.finish();
 }
