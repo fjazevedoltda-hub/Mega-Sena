@@ -293,6 +293,25 @@ test('resultado: lê os dois formatos e recusa concurso errado ou incompleto', (
   assert.equal(parseResult({ ...caixa, listaDezenas: ['01', '01', '02', '03', '04', '05'] }, '3099'), null);
   assert.equal(parseResult(null, '3099'), null);
 });
+test('acertadores: lê os dois formatos, soma o prêmio e distingue zero de pendente', () => {
+  const faixas = (a, b, c, nome) => [[1, a, 181892881.09], [2, b, 11931.42], [3, c, 216.76]].map(([faixa, n, valorPremio]) => ({ faixa, [nome]: n, valorPremio: n ? valorPremio : 0 }));
+  const one = parseResult({ ...caixa, listaRateioPremio: faixas(6, 3921, 308315, 'numeroDeGanhadores') }, '3099');
+  const two = parseResult({ ...comunidade, premiacoes: faixas(6, 3921, 308315, 'ganhadores') }, '3099');
+  assert.deepEqual(one.winners, { 6: 6, 5: 3921, 4: 308315 });
+  assert.deepEqual(two.winners, one.winners);
+  const info = calc.contestPrizes(one);
+  assert.equal(calc.formatMoney(info.tiers[0].total), 'R$ 1.091.357.286,54');
+  assert.equal(calc.formatMoney(info.total), 'R$ 1.204.970.743,76');
+  const none = parseResult({ ...caixa, listaRateioPremio: faixas(0, 10, 20, 'numeroDeGanhadores') }, '3099');
+  assert.equal(none.winners[6], 0);
+  assert.equal(calc.contestPrizes(none).total, 10 * 1193142 + 20 * 21676, 'sem ganhador na Sena o total ainda fecha');
+  const pending = parseResult({ ...caixa, listaRateioPremio: faixas(0, 0, 0, 'numeroDeGanhadores') }, '3099');
+  assert.deepEqual(pending.winners, { 6: null, 5: null, 4: null });
+  assert.equal(calc.contestPrizes(pending), null);
+  const mixed = pickResult([{ name: 'Caixa', official: true, result: pending }, { name: 'API', official: false, result: two }]);
+  assert.equal(mixed.winners[6], 6);
+  assert.deepEqual(dados.sanitizeContest({ winners: { 6: 6, 5: -1, 4: 'x' } }).winners, { 6: 6, 5: null, 4: null });
+});
 test('resultado: prefere a Caixa e para se as fontes discordarem', () => {
   const a = { name: 'Caixa', official: true, result: parseResult(caixa, '3099') };
   const b = { name: 'API', official: false, result: parseResult(comunidade, '3099') };

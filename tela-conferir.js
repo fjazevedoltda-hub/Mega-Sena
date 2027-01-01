@@ -1,6 +1,6 @@
 // Aba Conferir: dezenas sorteadas, busca do resultado, placar e ranking.
-import { pad2, missingPrizes, getDrawStatus, drawHappened, isTestDraw, canConfirmDraw, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
-import { EMPTY_DRAWN, isDemoTicket, dropDemo } from './dados.js';
+import { pad2, contestPrizes, missingPrizes, getDrawStatus, drawHappened, isTestDraw, canConfirmDraw, evaluateNumbers, sumPrizes, prizeParts, prizeValue, formatMoney, parseMoney } from './calc.js';
+import { EMPTY_DRAWN, noPrizes, isDemoTicket, dropDemo } from './dados.js';
 import { $, el, button, escapeHtml, showToast, renderFilterBar, copyText, formatDate, plural } from './ui.js';
 import { state, store, commit, saveOrWarn, onRender, onContestChange, hasPhoto, contestTitle } from './nucleo.js';
 import { showTicketPhoto } from './tela-cartoes.js';
@@ -37,7 +37,7 @@ export function initConferir() {
     const c = store.contest();
     if (!c.drawn.some(Boolean) && !Object.values(c.prizes).some(v => v != null)) return;
     if (drawHappened(c)) clearedByUser.add(c.id); // limpar um teste antes do sorteio não pausa a busca
-    Object.assign(c, { drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '', test: false, confirmed: false });
+    Object.assign(c, { drawn: [...EMPTY_DRAWN], ...noPrizes(), source: '', test: false, confirmed: false });
     differs.delete(c.id);
     saveOrWarn();
     render();
@@ -73,7 +73,7 @@ function setFilter(f) {
 function setDigit(i, v) {
   const c = store.contest();
   c.drawn[i] = v;
-  if (c.source) c.prizes = { 6: null, 5: null, 4: null }; // os valores eram do resultado buscado
+  if (c.source) Object.assign(c, noPrizes()); // os valores eram do resultado buscado
   c.source = '';
   c.test = !drawHappened(c);
   c.confirmed = false; // são outros números: vale confirmar de novo
@@ -94,6 +94,9 @@ function needsPrizes(c) {
   const mine = state.tickets.filter(t => t.contestId === c.id && !isDemoTicket(t));
   return missingPrizes(sumPrizes(mine.map(t => evaluateNumbers(t.numbers, set))), c.prizes) !== '';
 }
+// Resultado buscado, mas ainda sem o número de acertadores.
+const needsWinners = c => Boolean(c.source) && c.winners[4] == null;
+
 // Resultado digitado à mão: continua sendo comparado com a fonte.
 const isManual = c => !c.source && !isTestDraw(c) && getDrawStatus(c.drawn).complete;
 
@@ -108,12 +111,14 @@ function compareWithSource(c, r) {
   differs.delete(c.id);
   const manual = !c.source;
   const missing = [6, 5, 4].filter(f => c.prizes[f] == null && r.prizes[f] != null);
-  if (!manual && !missing.length) return;
+  const counts = c.winners[4] == null && r.winners[4] != null;
+  if (!manual && !missing.length && !counts) return;
   const note = commit(() => {
     missing.forEach(f => { c.prizes[f] = r.prizes[f]; });
+    if (counts) c.winners = { ...r.winners };
     if (manual) Object.assign(c, { source: sourceText(r), confirmed: false });
   });
-  if (note !== null) showToast(missing.length ? 'Valores dos prêmios preenchidos!' : 'As dezenas digitadas conferem com a fonte consultada.');
+  if (note !== null) showToast(missing.length || counts ? 'Acertadores e valores dos prêmios preenchidos!' : 'As dezenas digitadas conferem com a fonte consultada.');
 }
 
 function toggleConfirm() {
@@ -132,7 +137,7 @@ export async function search(manual) {
   const isEmpty = () => !c.drawn.some(Boolean) || isTestDraw(c);
   if (!manual) {
     const empty = isEmpty();
-    if (!c.number || !c.date || (!empty && !needsPrizes(c) && !isManual(c)) || clearedByUser.has(c.id) || !navigator.onLine) return;
+    if (!c.number || !c.date || (!empty && !needsPrizes(c) && !needsWinners(c) && !isManual(c)) || clearedByUser.has(c.id) || !navigator.onLine) return;
     if (!drawHappened(c)) return;
     if (Date.now() - (lastAuto.get(c.id) || 0) < (empty ? 3 : 10) * 60000) return;
     lastAuto.set(c.id, Date.now());
@@ -156,9 +161,9 @@ export async function search(manual) {
         !confirm(`Resultado encontrado: ${r.drawn.join(' ')}\n\nTrocar as dezenas que estão na tela?`)) return;
     const note = commit(s => {
       if (isDemo) dropDemo(s);
-      if (!same || c.test) c.prizes = { 6: null, 5: null, 4: null }; // valores antigos eram de outras dezenas
+      if (!same || c.test) Object.assign(c, noPrizes()); // valores antigos eram de outras dezenas
       c.drawn = [...r.drawn];
-      [6, 5, 4].forEach(f => { if (r.prizes[f] != null) c.prizes[f] = r.prizes[f]; });
+      [6, 5, 4].forEach(f => { c.prizes[f] = r.prizes[f] ?? c.prizes[f]; c.winners[f] = r.winners[f] ?? c.winners[f]; });
       if (r.date) c.date = r.date;
       c.test = false;
       c.confirmed = false;
@@ -183,6 +188,26 @@ const evaluate = tickets => {
   const set = new Set(draw.error ? [] : draw.nums);
   return { draw, items: tickets.map(ticket => ({ ticket, ev: evaluateNumbers(ticket.numbers, set) })) };
 };
+
+function renderContestPrizes(c) {
+  const box = $('contestPrizes');
+  const info = contestPrizes(c);
+  box.classList.toggle('hidden', !info && !c.source);
+  if (!info) {
+    box.replaceChildren(el('h3', { textContent: 'Premiação do concurso' }),
+      el('p', { className: 'muted-note', textContent: 'Acertadores e valores pendentes de confirmação pela Caixa.' }));
+    return;
+  }
+  const money = v => v == null ? 'valor pendente' : formatMoney(v).replace(' ', '\u00a0');
+  box.replaceChildren(
+    el('h3', { textContent: 'Premiação do concurso' }),
+    el('dl', {}, ...info.tiers.map(t => el('div', {},
+      el('dt', {}, el('strong', { textContent: t.name }), ` (${t.hits}\u00a0acertos)`),
+      el('dd', { className: 'count', textContent: t.count == null ? 'pendente' : t.count === 0 ? 'nenhum acertador' : `${t.count.toLocaleString('pt-BR')} ${t.count === 1 ? 'acertador' : 'acertadores'}` }),
+      ...(t.count ? [el('dd', { textContent: `${money(t.each)} cada` }), el('dd', { className: 'sum', textContent: `Total ${money(t.total)}` })] : [])))),
+    el('p', { className: 'grand' }, el('span', { textContent: 'Prêmio total' }), el('strong', { textContent: money(info.total) })),
+    el('p', { className: 'muted-note', textContent: 'Total = acertadores x valor de cada um. Pode diferir em centavos do divulgado.' }));
+}
 
 function renderDraw(c, draw) {
   const counts = {};
@@ -211,6 +236,7 @@ function renderDraw(c, draw) {
   btn.textContent = c.confirmed ? 'Desfazer' : 'É o resultado oficial';
   btn.classList.toggle('undo', c.confirmed);
   btn.classList.toggle('hidden', !canConfirm && !c.confirmed);
+  renderContestPrizes(c);
   [6, 5, 4].forEach(f => {
     const inp = $(`prize${f}`);
     if (document.activeElement !== inp) inp.value = c.prizes[f] == null ? '' : formatMoney(c.prizes[f]).replace('R$ ', '');

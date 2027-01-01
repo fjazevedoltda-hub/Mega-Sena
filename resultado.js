@@ -15,13 +15,18 @@ export function parseResult(json, number) {
   const nums = raw.map(Number);
   if (nums.some(n => !Number.isInteger(n) || n < 1 || n > 60) || new Set(nums).size !== 6) return null;
   const prizes = { 6: null, 5: null, 4: null };
+  const winners = { 6: null, 5: null, 4: null };
   (json.listaRateioPremio || json.premiacoes || []).forEach(p => {
     const faixa = { 1: 6, 2: 5, 3: 4 }[p.faixa];
     const cents = Math.round(Number(p.valorPremio) * 100);
     if (faixa && cents > 0) prizes[faixa] = cents; // zero = sem ganhador ou ainda não divulgado
+    const count = Number(p.numeroDeGanhadores ?? p.ganhadores ?? NaN);
+    if (faixa && Number.isInteger(count) && count >= 0) winners[faixa] = count;
   });
+  // Tudo zerado quer dizer "ainda não divulgado": sempre há acertadores na quadra.
+  if (!winners[4]) Object.assign(winners, { 6: null, 5: null, 4: null });
   const d = String(json.dataApuracao || json.data || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  return { drawn: nums.sort((a, b) => a - b).map(pad2), prizes, date: d ? `${d[3]}-${d[2]}-${d[1]}` : '' };
+  return { drawn: nums.sort((a, b) => a - b).map(pad2), prizes, winners, date: d ? `${d[3]}-${d[2]}-${d[1]}` : '' };
 }
 
 // Escolhe a fonte oficial quando houver; se as fontes discordarem nas dezenas, não escolhe nenhuma.
@@ -33,8 +38,12 @@ export function pickResult(found) {
   }
   const best = ok.find(f => f.official) || ok[0];
   const prizes = { ...best.result.prizes };
-  ok.forEach(f => [6, 5, 4].forEach(k => { if (prizes[k] == null) prizes[k] = f.result.prizes[k]; }));
-  return { ...best.result, prizes, source: ok.some(f => f.official) ? 'Caixa' : best.name, official: ok.some(f => f.official) };
+  const winners = { ...best.result.winners };
+  ok.forEach(f => [6, 5, 4].forEach(k => {
+    prizes[k] ??= f.result.prizes[k];
+    winners[k] ??= f.result.winners[k];
+  }));
+  return { ...best.result, prizes, winners, source: ok.some(f => f.official) ? 'Caixa' : best.name, official: ok.some(f => f.official) };
 }
 
 export async function fetchResult(number) {

@@ -1,7 +1,7 @@
 // Modelo de dados, migração das versões antigas e gravação. Não depende da tela.
 import { validateNumbers, pad2 } from './calc.js';
 
-export const APP_VERSION = '4.0';
+export const APP_VERSION = '4.1';
 export const STORAGE_KEY = 'mega_virada_app_v1'; // mesma chave desde a versão 1: os jogos continuam no lugar
 export const RECOVERY_KEY = 'mega_virada_app_v1_recuperacao';
 
@@ -25,11 +25,14 @@ export const newId = prefix => `${prefix}-${Date.now().toString(36)}-${(seq++).t
 export const groupIn = (groups, id) => groups.find(g => g.id === id) || groups[0];
 const sameName = (a, b) => a.trim().toLocaleLowerCase('pt-BR') === b.trim().toLocaleLowerCase('pt-BR');
 
+// Valor por aposta ganhadora (centavos) e número de acertadores de cada faixa; null = não divulgado.
+export const noPrizes = () => ({ prizes: { 6: null, 5: null, 4: null }, winners: { 6: null, 5: null, 4: null } });
+
 export const emptyPool = () => ({ people: [], totalCents: null, onlyPaid: false });
 export function newContest(fields) {
   return {
     id: newId('c'), number: '', name: 'Mega-Sena', date: '',
-    drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '',
+    drawn: [...EMPTY_DRAWN], ...noPrizes(), source: '',
     test: false,      // dezenas digitadas antes do sorteio
     confirmed: false, // digitadas à mão e confirmadas pelo usuário como resultado oficial
     pools: {}, // id do grupo → bolão; só existe depois de usado
@@ -73,6 +76,7 @@ export function dropDemo(state) {
 // ---------- Validação do que vem de fora (armazenamento, backup) ----------
 const isObj = o => Boolean(o) && typeof o === 'object' && !Array.isArray(o);
 const text = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
+// Inteiro não negativo (centavos ou contagem) ou null.
 const centsOrNull = v => Number.isSafeInteger(v) && v >= 0 ? v : null;
 
 export function sanitizeTicket(t) {
@@ -133,6 +137,7 @@ export function sanitizeGroups(list) {
 export function sanitizeContest(c) {
   if (!isObj(c)) return null;
   const prizes = isObj(c.prizes) ? c.prizes : {};
+  const winners = isObj(c.winners) ? c.winners : {};
   const pools = isObj(c.pools) ? c.pools : {};
   return {
     id: text(c.id, 80) || newId('c'),
@@ -141,6 +146,7 @@ export function sanitizeContest(c) {
     date: /^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : '',
     drawn: sanitizeDrawn(c.drawn),
     prizes: { 6: centsOrNull(prizes[6]), 5: centsOrNull(prizes[5]), 4: centsOrNull(prizes[4]) },
+    winners: { 6: centsOrNull(winners[6]), 5: centsOrNull(winners[5]), 4: centsOrNull(winners[4]) },
     source: text(c.source, 120),
     test: c.test === true,
     confirmed: c.confirmed === true,
@@ -264,7 +270,7 @@ export function mergeBackup(state, backup) {
       mine = { ...bc, pools: {}, id: state.contests.some(c => c.id === bc.id) ? newId('c') : bc.id };
       state.contests.push(mine);
     } else if (!mine.drawn.some(Boolean)) {
-      Object.assign(mine, { drawn: bc.drawn, prizes: bc.prizes, source: bc.source, test: bc.test, confirmed: bc.confirmed });
+      Object.assign(mine, { drawn: bc.drawn, prizes: bc.prizes, winners: bc.winners, source: bc.source, test: bc.test, confirmed: bc.confirmed });
     }
     contestMap.set(oldId, mine.id);
     pools.forEach(([g, p]) => {

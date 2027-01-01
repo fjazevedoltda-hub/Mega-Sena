@@ -1038,6 +1038,14 @@ button { font-family: inherit; }
 }
 .slip-cell.selected { background: radial-gradient(circle closest-side, #065f46 94%, transparent); color: #fff; font-weight: 800; }
 #btnPdf { margin-bottom: 12px; }
+.contest-prizes { margin-top: 14px; padding: 12px; border-radius: 12px; background: #f1f8f4; }
+.contest-prizes h3 { margin-bottom: 4px; font-size: 15px; font-weight: 800; }
+.contest-prizes dl > div { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid #d1e7db; font-size: 14px; }
+.contest-prizes dd { color: var(--muted); }
+.contest-prizes .count, .contest-prizes .sum { text-align: right; }
+.contest-prizes .count { color: var(--text); font-weight: 700; }
+.contest-prizes .grand { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 10px 0 6px; font-size: 16px; font-weight: 800; }
+.contest-prizes .grand strong { color: #065f46; }
 .draw-source-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
 .draw-source-row .btn-notice { flex-shrink: 0; max-width: 45%; background: #065f46; }
 .draw-source-row .btn-notice.undo { background: #475569; }

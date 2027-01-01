@@ -82,6 +82,17 @@ export function sourceWarning(contest) {
   return contest.source.includes('não oficial') ? 'Resultado de fonte não oficial. Confirme no site da Caixa.' : '';
 }
 
+// Premiação do concurso inteiro (não só do usuário). null enquanto a Caixa não divulgar os acertadores.
+export function contestPrizes({ prizes, winners }) {
+  const tiers = [[6, 'Sena'], [5, 'Quina'], [4, 'Quadra']].map(([hits, name]) => {
+    const count = winners[hits];
+    const each = prizes[hits];
+    return { hits, name, count, each, total: count === 0 ? 0 : count != null && each != null ? count * each : null };
+  });
+  if (tiers.every(t => t.count == null)) return null;
+  return { tiers, total: tiers.some(t => t.total == null) ? null : tiers.reduce((a, t) => a + t.total, 0) };
+}
+
 // Uma aposta de N dezenas equivale a C(N,6) jogos simples:
 // com k acertos, C(k,j) * C(N-k, 6-j) deles têm exatamente j acertos.
 export function evaluateNumbers(numbers, drawnSet) {

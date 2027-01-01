@@ -1,5 +1,5 @@
 // Escolha, criação e edição de concursos.
-import { newContest, isDemoTicket, EMPTY_DRAWN } from './dados.js';
+import { newContest, isDemoTicket, EMPTY_DRAWN, noPrizes } from './dados.js';
 import { $, el, button, field, openModal, closeLayer, showToast, formatDate, plural } from './ui.js';
 import { state, store, commit, onRender, cleanPhotos, countGames, contestTitle } from './nucleo.js';
 
@@ -53,7 +53,7 @@ function openForm(contest) {
         // Trocar o número invalida o resultado que veio do número antigo.
         if (contest.confirmed && contest.date !== fields.date) Object.assign(contest, { confirmed: false, test: true });
         if (contest.number !== number && (contest.source || contest.confirmed)) {
-          Object.assign(contest, { drawn: [...EMPTY_DRAWN], prizes: { 6: null, 5: null, 4: null }, source: '', test: false, confirmed: false });
+          Object.assign(contest, { drawn: [...EMPTY_DRAWN], ...noPrizes(), source: '', test: false, confirmed: false });
         }
         Object.assign(contest, fields);
       } else {
